@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { GameMode, LEDTheme, SoundSettings, AdminSettings } from '../types';
 import { soundEngine } from '../utils/audio';
-import { Play, Users, Trophy, Volume2, ShieldCheck, Sparkles, Lock, LogOut, GraduationCap, Shield, Zap, RefreshCw, Check } from 'lucide-react';
+import { Play, Users, Trophy, Volume2, ShieldCheck, Sparkles, Lock, LogOut, GraduationCap, Shield, Zap, RefreshCw, Check, Orbit } from 'lucide-react';
 import { AdminLoginModal } from './AdminLoginModal';
 import { UserRole } from '../utils/appAuth';
 import { getActiveSpeedInfo, fetchRemoteAdminSettings } from '../utils/adminSettings';
@@ -126,13 +126,13 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       </header>
 
       {/* Main Hero & Navigation Grid */}
-      <main className="relative z-10 my-auto text-center max-w-5xl w-full flex flex-col items-center py-6 sm:py-10">
+      <main className="relative z-10 my-auto text-center max-w-6xl w-full flex flex-col items-center py-6 sm:py-10">
         <h1 className="text-5xl sm:text-7xl md:text-8xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-fuchsia-300 to-purple-400 mb-8 sm:mb-12 drop-shadow-[0_0_35px_rgba(236,72,153,0.4)]">
           Mind Sport
         </h1>
 
         {/* Primary Menu Navigation Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 w-full">
           {/* Single Player Card */}
           <button
             onClick={() => {
@@ -176,6 +176,21 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               <Trophy className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
             <h3 className="text-2xl sm:text-3xl font-black text-white">Competition</h3>
+          </button>
+
+          {/* Speed Digit Interactive Platform Card */}
+          <button
+            onClick={() => {
+              soundEngine.playTargetActivate();
+              onSelectMode('speed-digit');
+            }}
+            className="group relative p-8 sm:p-10 rounded-3xl bg-[#0B1528]/80 backdrop-blur-xl border border-[#EAB308]/50 hover:border-[#FACC15] hover:bg-[#11203B]/90 transition-all duration-300 flex flex-col items-center justify-center text-center overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] hover:shadow-[0_0_35px_rgba(234,179,8,0.35)] hover:-translate-y-1 cursor-pointer min-h-[200px]"
+          >
+            <div className="absolute top-0 right-0 w-32 h-32 bg-[#EAB308]/15 rounded-full blur-2xl group-hover:bg-[#EAB308]/25 transition-all" />
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#EAB308]/15 text-[#FACC15] border border-[#EAB308]/45 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform shadow-[0_0_20px_rgba(234,179,8,0.28)]">
+              <Orbit className="w-7 h-7 sm:w-8 sm:h-8" />
+            </div>
+            <h3 className="text-2xl sm:text-3xl font-black text-white">Speed Digit</h3>
           </button>
         </div>
       </main>

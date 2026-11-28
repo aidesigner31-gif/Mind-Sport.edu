@@ -1,4 +1,4 @@
-export type GameMode = 'main-menu' | 'single-player' | 'two-player' | 'competition' | 'teacher-dashboard' | 'device-showcase';
+export type GameMode = 'main-menu' | 'single-player' | 'two-player' | 'competition' | 'speed-digit' | 'teacher-dashboard' | 'device-showcase';
 
 export type SinglePlayerSubMode = 'practice' | 'training' | 'career' | 'free-play';
 

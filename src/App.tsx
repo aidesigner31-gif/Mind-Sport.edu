@@ -6,6 +6,7 @@ import { TwoPlayerGame } from './components/TwoPlayerGame';
 import { CompetitionMode } from './components/CompetitionMode';
 import { TeacherDashboard } from './components/TeacherDashboard';
 import { DeviceShowcase } from './components/DeviceShowcase';
+import { SpeedDigitPlatform } from './components/speed-digit/SpeedDigitPlatform';
 import { AppLoginGate } from './components/AppLoginGate';
 import { isAppAuthenticated, setAppAuthenticated, getAppUserRole, UserRole } from './utils/appAuth';
 import {
@@ -75,6 +76,11 @@ export default function App() {
   // If user is not authenticated, show the Login Gate Lock Screen
   if (!isAuthenticated) {
     return <AppLoginGate onLoginSuccess={handleLoginSuccess} />;
+  }
+
+  // Dedicated full-viewport Speed Digit Interactive Mind Games Platform
+  if (currentMode === 'speed-digit') {
+    return <SpeedDigitPlatform onBackToMindSport={() => setCurrentMode('main-menu')} />;
   }
 
   return (
