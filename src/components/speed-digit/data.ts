@@ -66,21 +66,21 @@ export const SMART_MODULES: SmartModuleMeta[] = [
     id: 'dual-signal',
     title: 'Dual Signal Link',
     subtitle: 'Symbol-to-number visual tracking',
-    ruleSummary: 'Locate the orbiting target symbol in the ring and enter its paired number.',
+    ruleSummary: 'Locate the orbiting target symbol paired with its number and tap it directly on the circle.',
     inputType: 'keypad',
   },
   {
     id: 'odd-signal',
     title: 'Unique Signal Scan',
     subtitle: 'Rapid anomaly identification',
-    ruleSummary: 'Spot the single orbiting symbol that appears only once in the field and select it.',
+    ruleSummary: 'Spot the single orbiting symbol that appears only once in the ring and tap it directly.',
     inputType: 'symbol-pad',
   },
   {
     id: 'memory-ring',
     title: 'Memory Flash Lock',
     subtitle: 'Short-term visual retention under motion',
-    ruleSummary: 'The target number flashes briefly before vanishing. Enter it quickly as rings accelerate.',
+    ruleSummary: 'The target number flashes briefly before vanishing. Recall and tap it on the moving circle.',
     inputType: 'keypad',
   },
 ];
@@ -162,7 +162,7 @@ export function generateNumberChallengeRound(
         angleOffsetDeg: (randomPhase + (360 / ringCount) * i) % 360,
         value: val,
         isTarget: val === String(targetNum),
-        isHighlighted: val === String(targetNum),
+        isHighlighted: false,
       });
     }
   });
@@ -170,7 +170,7 @@ export function generateNumberChallengeRound(
   return {
     roundNumber,
     category: 'number',
-    instruction: 'Locate and enter the target number',
+    instruction: 'Find and tap the target number directly on the circle',
     targetValue: String(targetNum),
     targetDisplay: String(targetNum),
     inputType: 'keypad',
@@ -215,7 +215,7 @@ export function generateImageChallengeRound(
         angleOffsetDeg: (randomPhase + (360 / ringCount) * i) % 360,
         value: sym.id,
         isTarget: isTargetSlot,
-        isHighlighted: isTargetSlot,
+        isHighlighted: false,
       });
       cursor++;
     }
@@ -224,7 +224,7 @@ export function generateImageChallengeRound(
   return {
     roundNumber,
     category: 'image',
-    instruction: 'Identify and select the matching symbol',
+    instruction: 'Find and tap the matching symbol directly on the circle',
     targetValue: targetSym.id,
     targetDisplay: targetSym.label,
     inputType: 'symbol-pad',
@@ -286,7 +286,7 @@ export function generateSmartChallengeRound(
       roundNumber,
       category: 'smart',
       smartModule,
-      instruction: `Find ${targetSym.label} in the ring and enter its number`,
+      instruction: `Find ${targetSym.label} on the circle and tap it`,
       targetValue: targetNum,
       targetDisplay: targetSym.id, // Central display renders the symbol cue
       inputType: 'keypad',
@@ -331,7 +331,7 @@ export function generateSmartChallengeRound(
       roundNumber,
       category: 'smart',
       smartModule,
-      instruction: 'Find the one unique symbol appearing only once',
+      instruction: 'Tap the unique symbol appearing only once on the circle',
       targetValue: uniqueSym.id,
       targetDisplay: 'UNIQUE',
       inputType: 'symbol-pad',
@@ -346,8 +346,8 @@ export function generateSmartChallengeRound(
     ...baseRound,
     category: 'smart',
     smartModule: 'memory-ring',
-    instruction: 'Memorize the target number and enter it rapidly',
-    flashTargetMs: difficulty === 'master' ? 900 : difficulty === 'pro' ? 1200 : 1500,
+    instruction: 'Memorize the target number and tap it on the moving circle',
+    flashTargetMs: difficulty === 'master' ? 950 : difficulty === 'pro' ? 1250 : 1550,
   };
 }
 

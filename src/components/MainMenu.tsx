@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { GameMode, LEDTheme, SoundSettings, AdminSettings } from '../types';
 import { soundEngine } from '../utils/audio';
-import { Play, Users, Trophy, Volume2, ShieldCheck, Sparkles, Lock, LogOut, GraduationCap, Shield, Zap, RefreshCw, Check, Orbit } from 'lucide-react';
+import { Play, Users, Trophy, Volume2, ShieldCheck, Lock, LogOut, GraduationCap, Orbit, Calculator, ArrowLeft } from 'lucide-react';
 import { AdminLoginModal } from './AdminLoginModal';
 import { UserRole } from '../utils/appAuth';
 import { getActiveSpeedInfo, fetchRemoteAdminSettings } from '../utils/adminSettings';
@@ -9,6 +9,8 @@ import { getActiveSpeedInfo, fetchRemoteAdminSettings } from '../utils/adminSett
 interface MainMenuProps {
   userRole?: UserRole;
   adminSettings?: AdminSettings;
+  menuSection?: 'root' | 'math';
+  onChangeMenuSection?: (section: 'root' | 'math') => void;
   onSelectMode: (mode: GameMode) => void;
   selectedTheme: LEDTheme;
   onChangeTheme: (theme: LEDTheme) => void;
@@ -20,6 +22,8 @@ interface MainMenuProps {
 export const MainMenu: React.FC<MainMenuProps> = ({
   userRole = 'student',
   adminSettings,
+  menuSection = 'root',
+  onChangeMenuSection,
   onSelectMode,
   selectedTheme,
   onChangeTheme,
@@ -64,12 +68,21 @@ export const MainMenu: React.FC<MainMenuProps> = ({
     <div className="relative min-h-screen w-full flex flex-col items-center justify-between p-4 md:p-6 select-none">
       {/* Top Header Bar / HUD with Admin Control and Logout at top */}
       <header className="relative z-10 w-full max-w-7xl flex items-center justify-between pt-2 pb-4 border-b border-white/10">
-        <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            if (menuSection !== 'root') {
+              soundEngine.playTargetActivate();
+              onChangeMenuSection?.('root');
+            }
+          }}
+          className="flex items-center gap-2.5 cursor-pointer"
+        >
           <div className="w-3 h-3 bg-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.9)] rounded-sm" />
           <span className="text-base sm:text-lg font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-fuchsia-400 to-purple-400">
             Mind Sport
           </span>
-        </div>
+        </button>
 
         <div className="flex items-center gap-2.5 sm:gap-3">
           {/* User Role Badge */}
@@ -126,73 +139,121 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       </header>
 
       {/* Main Hero & Navigation Grid */}
-      <main className="relative z-10 my-auto text-center max-w-6xl w-full flex flex-col items-center py-6 sm:py-10">
-        <h1 className="text-5xl sm:text-7xl md:text-8xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-fuchsia-300 to-purple-400 mb-8 sm:mb-12 drop-shadow-[0_0_35px_rgba(236,72,153,0.4)]">
-          Mind Sport
-        </h1>
+      <main className="relative z-10 my-auto text-center max-w-5xl w-full flex flex-col items-center py-6 sm:py-10">
+        {menuSection === 'root' ? (
+          <>
+            <h1 className="text-5xl sm:text-7xl md:text-8xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-fuchsia-300 to-purple-400 mb-10 sm:mb-14 drop-shadow-[0_0_35px_rgba(236,72,153,0.4)]">
+              Mind Sport
+            </h1>
 
-        {/* Primary Menu Navigation Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 w-full">
-          {/* Single Player Card */}
-          <button
-            onClick={() => {
-              soundEngine.playTargetActivate();
-              onSelectMode('single-player');
-            }}
-            className="group relative p-8 sm:p-10 rounded-3xl bg-white/5 backdrop-blur-xl border border-white/10 hover:border-cyan-400/60 hover:bg-white/10 transition-all duration-300 flex flex-col items-center justify-center text-center overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] hover:shadow-[0_0_35px_rgba(34,211,238,0.25)] hover:-translate-y-1 cursor-pointer min-h-[200px]"
-          >
-            <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-400/10 rounded-full blur-2xl group-hover:bg-cyan-400/20 transition-all" />
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-cyan-400/15 text-cyan-300 border border-cyan-400/30 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform shadow-[0_0_15px_rgba(34,211,238,0.2)]">
-              <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-cyan-300" />
-            </div>
-            <h3 className="text-2xl sm:text-3xl font-black text-white">Single Player</h3>
-          </button>
+            {/* Two Primary Platform Entry Icons: Math & Speed Digit */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 w-full max-w-3xl">
+              {/* Math Platform Card */}
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTargetActivate();
+                  onChangeMenuSection?.('math');
+                }}
+                className="group relative p-10 sm:p-12 rounded-3xl bg-white/5 backdrop-blur-xl border border-white/15 hover:border-cyan-400/70 hover:bg-white/10 transition-all duration-300 flex flex-col items-center justify-center text-center overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] hover:shadow-[0_0_40px_rgba(34,211,238,0.28)] hover:-translate-y-1 cursor-pointer min-h-[240px]"
+              >
+                <div className="absolute top-0 right-0 w-36 h-36 bg-cyan-400/15 rounded-full blur-2xl group-hover:bg-cyan-400/25 transition-all" />
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-cyan-400/15 text-cyan-300 border border-cyan-400/35 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-[0_0_20px_rgba(34,211,238,0.25)]">
+                  <Calculator className="w-8 h-8 sm:w-10 sm:h-10" />
+                </div>
+                <h2 className="text-3xl sm:text-4xl font-black text-white">Math</h2>
+              </button>
 
-          {/* Two Players Card */}
-          <button
-            onClick={() => {
-              soundEngine.playTargetActivate();
-              onSelectMode('two-player');
-            }}
-            className="group relative p-8 sm:p-10 rounded-3xl bg-white/5 backdrop-blur-xl border border-white/10 hover:border-purple-400/60 hover:bg-white/10 transition-all duration-300 flex flex-col items-center justify-center text-center overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] hover:shadow-[0_0_35px_rgba(168,85,247,0.25)] hover:-translate-y-1 cursor-pointer min-h-[200px]"
-          >
-            <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all" />
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-purple-500/15 text-purple-300 border border-purple-400/30 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform shadow-[0_0_15px_rgba(168,85,247,0.2)]">
-              <Users className="w-7 h-7 sm:w-8 sm:h-8" />
+              {/* Speed Digit Platform Card */}
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTargetActivate();
+                  onSelectMode('speed-digit');
+                }}
+                className="group relative p-10 sm:p-12 rounded-3xl bg-[#0B1528]/85 backdrop-blur-xl border border-[#EAB308]/50 hover:border-[#FACC15] hover:bg-[#11203B]/95 transition-all duration-300 flex flex-col items-center justify-center text-center overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] hover:shadow-[0_0_40px_rgba(234,179,8,0.35)] hover:-translate-y-1 cursor-pointer min-h-[240px]"
+              >
+                <div className="absolute top-0 right-0 w-36 h-36 bg-[#EAB308]/15 rounded-full blur-2xl group-hover:bg-[#EAB308]/25 transition-all" />
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#EAB308]/15 text-[#FACC15] border border-[#EAB308]/45 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-[0_0_20px_rgba(234,179,8,0.3)]">
+                  <Orbit className="w-8 h-8 sm:w-10 sm:h-10" />
+                </div>
+                <h2 className="text-3xl sm:text-4xl font-black text-white">Speed Digit</h2>
+              </button>
             </div>
-            <h3 className="text-2xl sm:text-3xl font-black text-white">Two Players</h3>
-          </button>
+          </>
+        ) : (
+          <>
+            <div className="w-full flex items-center justify-between mb-6 sm:mb-8">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTargetActivate();
+                  onChangeMenuSection?.('root');
+                }}
+                className="px-4 py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 backdrop-blur-md border border-white/15 hover:border-pink-400/50 text-slate-200 hover:text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap"
+              >
+                <ArrowLeft className="w-4 h-4 text-pink-400" />
+                <span>Mind Sport</span>
+              </button>
+              <div className="w-24 hidden sm:block" aria-hidden="true" />
+            </div>
 
-          {/* Competition Card */}
-          <button
-            onClick={() => {
-              soundEngine.playTargetActivate();
-              onSelectMode('competition');
-            }}
-            className="group relative p-8 sm:p-10 rounded-3xl bg-white/5 backdrop-blur-xl border border-amber-400/40 hover:border-amber-400 hover:bg-white/10 transition-all duration-300 flex flex-col items-center justify-center text-center overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] hover:shadow-[0_0_35px_rgba(245,158,11,0.35)] hover:-translate-y-1 cursor-pointer min-h-[200px]"
-          >
-            <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/15 rounded-full blur-2xl group-hover:bg-amber-500/25 transition-all" />
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-amber-500/20 text-amber-300 border border-amber-400/40 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform shadow-[0_0_20px_rgba(245,158,11,0.3)]">
-              <Trophy className="w-7 h-7 sm:w-8 sm:h-8" />
-            </div>
-            <h3 className="text-2xl sm:text-3xl font-black text-white">Competition</h3>
-          </button>
+            <h1 className="text-5xl sm:text-7xl md:text-8xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-fuchsia-300 to-purple-400 mb-8 sm:mb-12 drop-shadow-[0_0_35px_rgba(236,72,153,0.4)]">
+              Math
+            </h1>
 
-          {/* Speed Digit Interactive Platform Card */}
-          <button
-            onClick={() => {
-              soundEngine.playTargetActivate();
-              onSelectMode('speed-digit');
-            }}
-            className="group relative p-8 sm:p-10 rounded-3xl bg-[#0B1528]/80 backdrop-blur-xl border border-[#EAB308]/50 hover:border-[#FACC15] hover:bg-[#11203B]/90 transition-all duration-300 flex flex-col items-center justify-center text-center overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] hover:shadow-[0_0_35px_rgba(234,179,8,0.35)] hover:-translate-y-1 cursor-pointer min-h-[200px]"
-          >
-            <div className="absolute top-0 right-0 w-32 h-32 bg-[#EAB308]/15 rounded-full blur-2xl group-hover:bg-[#EAB308]/25 transition-all" />
-            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#EAB308]/15 text-[#FACC15] border border-[#EAB308]/45 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform shadow-[0_0_20px_rgba(234,179,8,0.28)]">
-              <Orbit className="w-7 h-7 sm:w-8 sm:h-8" />
+            {/* Math Mode Navigation Cards (Single Player, Two Players, Competition) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 w-full">
+              {/* Single Player Card */}
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTargetActivate();
+                  onSelectMode('single-player');
+                }}
+                className="group relative p-8 sm:p-10 rounded-3xl bg-white/5 backdrop-blur-xl border border-white/10 hover:border-cyan-400/60 hover:bg-white/10 transition-all duration-300 flex flex-col items-center justify-center text-center overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] hover:shadow-[0_0_35px_rgba(34,211,238,0.25)] hover:-translate-y-1 cursor-pointer min-h-[200px]"
+              >
+                <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-400/10 rounded-full blur-2xl group-hover:bg-cyan-400/20 transition-all" />
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-cyan-400/15 text-cyan-300 border border-cyan-400/30 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform shadow-[0_0_15px_rgba(34,211,238,0.2)]">
+                  <Play className="w-7 h-7 sm:w-8 sm:h-8 fill-cyan-300" />
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-black text-white">Single Player</h3>
+              </button>
+
+              {/* Two Players Card */}
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTargetActivate();
+                  onSelectMode('two-player');
+                }}
+                className="group relative p-8 sm:p-10 rounded-3xl bg-white/5 backdrop-blur-xl border border-white/10 hover:border-purple-400/60 hover:bg-white/10 transition-all duration-300 flex flex-col items-center justify-center text-center overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] hover:shadow-[0_0_35px_rgba(168,85,247,0.25)] hover:-translate-y-1 cursor-pointer min-h-[200px]"
+              >
+                <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all" />
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-purple-500/15 text-purple-300 border border-purple-400/30 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform shadow-[0_0_15px_rgba(168,85,247,0.2)]">
+                  <Users className="w-7 h-7 sm:w-8 sm:h-8" />
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-black text-white">Two Players</h3>
+              </button>
+
+              {/* Competition Card */}
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTargetActivate();
+                  onSelectMode('competition');
+                }}
+                className="group relative p-8 sm:p-10 rounded-3xl bg-white/5 backdrop-blur-xl border border-amber-400/40 hover:border-amber-400 hover:bg-white/10 transition-all duration-300 flex flex-col items-center justify-center text-center overflow-hidden shadow-[0_0_50px_rgba(0,0,0,0.5)] hover:shadow-[0_0_35px_rgba(245,158,11,0.35)] hover:-translate-y-1 cursor-pointer min-h-[200px]"
+              >
+                <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/15 rounded-full blur-2xl group-hover:bg-amber-500/25 transition-all" />
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-amber-500/20 text-amber-300 border border-amber-400/40 flex items-center justify-center mb-5 group-hover:scale-110 transition-transform shadow-[0_0_20px_rgba(245,158,11,0.3)]">
+                  <Trophy className="w-7 h-7 sm:w-8 sm:h-8" />
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-black text-white">Competition</h3>
+              </button>
             </div>
-            <h3 className="text-2xl sm:text-3xl font-black text-white">Speed Digit</h3>
-          </button>
-        </div>
+          </>
+        )}
       </main>
 
       {/* Footer with Copyright */}

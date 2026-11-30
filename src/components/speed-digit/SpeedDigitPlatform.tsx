@@ -13,17 +13,14 @@ import {
 } from 'lucide-react';
 import { soundEngine } from '../../utils/audio';
 import { CircularArena } from './CircularArena';
-import { CognitiveSymbolIcon } from './CognitiveSymbolIcon';
 import {
   DIFFICULTY_SPECS,
   SMART_MODULES,
   generateRoundForConfig,
   getInitials,
-  getSymbolById,
   loadLeaderboard,
   saveLeaderboardEntry,
 } from './data';
-import { PlayerPanel } from './PlayerPanel';
 import { ResultsLeaderboard } from './ResultsLeaderboard';
 import {
   ChallengeRound,
@@ -75,7 +72,7 @@ const CATEGORY_CARDS: {
     title: 'Number Challenge',
     subtitle: 'Orbital numeric recognition',
     description:
-      'Track moving numbers orbiting concentric golden rings and enter each target number at maximum reaction speed.',
+      'Track moving numbers orbiting concentric golden rings and tap the target number directly on the circle at maximum reaction speed.',
   },
   {
     id: 'image',
@@ -133,6 +130,10 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
   const [roundOutcomes, setRoundOutcomes] = useState<RoundOutcome[]>([]);
   const [lastSummary, setLastSummary] = useState<MatchSummary | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>(() => loadLeaderboard());
+  const [wrongItemByPlayer, setWrongItemByPlayer] = useState<{
+    1: string | null;
+    2: string | null;
+  }>({ 1: null, 2: null });
 
   // Refs for deterministic timing & zero stale closures
   const roundResolvedRef = useRef<boolean>(false);
@@ -272,6 +273,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       clearAllTimers();
       roundResolvedRef.current = false;
       setRoundBanner(null);
+      setWrongItemByPlayer({ 1: null, 2: null });
       setRoundElapsedMs(0);
       setCurrentRoundNum(roundNum);
 
@@ -374,6 +376,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       // Generate first round using exact resolved params
       roundResolvedRef.current = false;
       setRoundBanner(null);
+      setWrongItemByPlayer({ 1: null, 2: null });
       setRoundElapsedMs(0);
       setCurrentRoundNum(1);
 
@@ -621,8 +624,8 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
     concludeRoundWithWinner,
   ]);
 
-  const handleValidateAttempt = useCallback(
-    (playerId: 1 | 2, submittedVal: string) => {
+  const handleDirectTap = useCallback(
+    (playerId: 1 | 2, submittedVal: string, itemId: string) => {
       if (
         view !== 'playing' ||
         isPaused ||
@@ -632,11 +635,18 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       ) {
         return;
       }
+      if (playerId === 2 && opponentType === 'ai') return;
+
       const round = activeRoundRef.current;
       const normalized = submittedVal.trim();
       if (!normalized) return;
 
       if (normalized === round.targetValue) {
+        try {
+          soundEngine.playPunchImpact(0.85);
+        } catch {
+          // Ignore
+        }
         const elapsed = Math.max(80, Math.round(performance.now() - roundStartAtRef.current));
         concludeRoundWithWinner(playerId, elapsed);
       } else {
@@ -645,12 +655,13 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
         } catch {
           // Ignore
         }
+        setWrongItemByPlayer((prev) => ({ ...prev, [playerId]: itemId }));
+
         const updateWrong = (prev: PlayerMatchState): PlayerMatchState => ({
           ...prev,
           attemptsCount: prev.attemptsCount + 1,
           streak: 0,
           status: 'incorrect',
-          inputValue: round.inputType === 'keypad' ? normalized : prev.inputValue,
         });
 
         if (playerId === 1) {
@@ -663,10 +674,10 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
           window.clearTimeout(wrongClearTimersRef.current[playerId]);
         }
         wrongClearTimersRef.current[playerId] = window.setTimeout(() => {
+          setWrongItemByPlayer((prev) => ({ ...prev, [playerId]: null }));
           if (roundResolvedRef.current) return;
           const resetToPlaying = (prev: PlayerMatchState): PlayerMatchState => ({
             ...prev,
-            inputValue: '',
             status: 'playing',
           });
           if (playerId === 1) setPlayer1(resetToPlaying);
@@ -674,133 +685,20 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
         }, 380);
       }
     },
-    [concludeRoundWithWinner, countdown, isPaused, view]
+    [concludeRoundWithWinner, countdown, isPaused, opponentType, view]
   );
 
-  const handleDigitInput = useCallback(
-    (playerId: 1 | 2, digit: string) => {
-      if (
-        view !== 'playing' ||
-        isPaused ||
-        countdown !== null ||
-        roundResolvedRef.current ||
-        !activeRoundRef.current
-      ) {
-        return;
-      }
-      if (playerId === 2 && opponentType === 'ai') return;
-      const round = activeRoundRef.current;
-      if (round.inputType !== 'keypad') return;
-
-      try {
-        soundEngine.playPunchImpact(0.75);
-      } catch {
-        // Ignore
-      }
-
-      const currentPlayer = playerId === 1 ? player1Ref.current : player2Ref.current;
-      const currentVal = currentPlayer.status === 'incorrect' ? '' : currentPlayer.inputValue;
-      const maxLen = Math.max(round.targetValue.length, 2);
-      if (currentVal.length >= maxLen) return;
-
-      const nextVal = currentVal + digit;
-
-      if (playerId === 1) {
-        setPlayer1((p) => ({ ...p, inputValue: nextVal, status: 'playing' }));
-      } else {
-        setPlayer2((p) => ({ ...p, inputValue: nextVal, status: 'playing' }));
-      }
-
-      // Instant validation when length matches target length for competitive reaction precision
-      if (nextVal.length === round.targetValue.length) {
-        handleValidateAttempt(playerId, nextVal);
-      }
-    },
-    [countdown, handleValidateAttempt, isPaused, opponentType, view]
-  );
-
-  const handleClearInput = useCallback((playerId: 1 | 2) => {
-    if (roundResolvedRef.current) return;
-    if (playerId === 1) {
-      setPlayer1((p) => ({ ...p, inputValue: '', status: 'playing' }));
-    } else {
-      setPlayer2((p) => ({ ...p, inputValue: '', status: 'playing' }));
-    }
-  }, []);
-
-  const handleBackspaceInput = useCallback((playerId: 1 | 2) => {
-    if (roundResolvedRef.current) return;
-    if (playerId === 1) {
-      setPlayer1((p) => ({ ...p, inputValue: p.inputValue.slice(0, -1), status: 'playing' }));
-    } else {
-      setPlayer2((p) => ({ ...p, inputValue: p.inputValue.slice(0, -1), status: 'playing' }));
-    }
-  }, []);
-
-  const handleSubmitInput = useCallback(
-    (playerId: 1 | 2) => {
-      const currentVal =
-        playerId === 1 ? player1Ref.current.inputValue : player2Ref.current.inputValue;
-      handleValidateAttempt(playerId, currentVal);
-    },
-    [handleValidateAttempt]
-  );
-
-  const handleSymbolSelect = useCallback(
-    (playerId: 1 | 2, symbolId: string) => {
-      if (playerId === 2 && opponentType === 'ai') return;
-      handleValidateAttempt(playerId, symbolId);
-    },
-    [handleValidateAttempt, opponentType]
-  );
-
-  // Desktop keyboard support (Player 1 top-row digits + Enter/Backspace; Escape toggles Pause)
+  // Escape key toggles Pause during active play
   useEffect(() => {
     if (view !== 'playing') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsPaused((prev) => !prev);
-        return;
-      }
-      if (isPaused || countdown !== null || roundResolvedRef.current) return;
-
-      // Top-row digits -> Player 1 (or single player)
-      if (e.code.startsWith('Digit') && e.key >= '0' && e.key <= '9') {
-        e.preventDefault();
-        handleDigitInput(1, e.key);
-      } else if (e.code.startsWith('Numpad') && e.key >= '0' && e.key <= '9') {
-        e.preventDefault();
-        // Numpad drives Player 2 in two-player human competition, or Player 1 in Single Player / vs AI
-        const targetPlayer: 1 | 2 =
-          mode === 'competition' && opponentType === 'human' ? 2 : 1;
-        handleDigitInput(targetPlayer, e.key);
-      } else if (e.key === 'Backspace') {
-        e.preventDefault();
-        handleBackspaceInput(1);
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        const targetPlayer: 1 | 2 =
-          e.location === KeyboardEvent.DOM_KEY_LOCATION_NUMPAD &&
-          mode === 'competition' &&
-          opponentType === 'human'
-            ? 2
-            : 1;
-        handleSubmitInput(targetPlayer);
       }
     };
-
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    view,
-    isPaused,
-    countdown,
-    mode,
-    opponentType,
-    handleDigitInput,
-    handleBackspaceInput,
-    handleSubmitInput,
-  ]);
+  }, [view]);
 
   const formatClock = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -817,7 +715,6 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
 
   const p1Leading = mode === 'competition' && player1.score > player2.score;
   const p2Leading = mode === 'competition' && player2.score > player1.score;
-  const controlsDisabled = isPaused || countdown !== null || Boolean(roundBanner);
 
   const categoryTitle =
     category === 'number'
@@ -836,7 +733,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
     >
       {/* Top Navigation Bar — Clean 3-Zone Contract */}
       <header className="w-full border-b border-slate-800/90 bg-[#060D1F]/95 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-8">
           {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
@@ -1507,11 +1404,10 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
         )}
 
         {/* ============================================================
-            VIEW 3A: SINGLE PLAYER ARENA (PRIORITY SCREEN)
+            VIEW 3A: SINGLE PLAYER ARENA — ONE UNIFIED DIRECT-TAP SCREEN
            ============================================================ */}
         {view === 'playing' && mode === 'single' && (() => {
           const remainingSec = Math.max(0, spec.roundTimeSec - roundElapsedMs / 1000);
-          const remainingPct = Math.max(0, Math.min(100, (remainingSec / spec.roundTimeSec) * 100));
           const isTimeLow = remainingSec <= 3 && countdown === null && !roundBanner;
           const accuracyPct =
             player1.attemptsCount > 0
@@ -1519,15 +1415,15 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
               : 100;
 
           return (
-            <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-1 flex flex-col gap-4">
-              {/* Single-Row Command & Telemetry HUD */}
-              <div className="flex flex-wrap items-center justify-between gap-4 pb-3.5 border-b border-slate-800/90">
+            <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex-1 flex flex-col justify-between gap-2">
+              {/* Compact Single-Row Command & Telemetry HUD */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-slate-800/90">
                 <div>
-                  <h2 className="font-display text-xl sm:text-2xl font-bold text-white leading-tight">
+                  <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-tight">
                     {categoryTitle}
                   </h2>
-                  <div className="text-xs text-slate-400 flex items-center gap-2 mt-0.5 font-mono-nums tabular-nums">
-                    <span>Single Player</span>
+                  <div className="text-xs text-slate-400 flex items-center gap-2 font-mono-nums tabular-nums">
+                    <span>Single</span>
                     <span aria-hidden="true">·</span>
                     <span className="capitalize">{difficulty}</span>
                     <span aria-hidden="true">·</span>
@@ -1537,30 +1433,37 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                   </div>
                 </div>
 
-                {/* Prominent Live Timer & Score Indicator */}
-                <div className="flex items-center gap-6 sm:gap-8">
+                {/* Live Timer, Score, Accuracy & Streak */}
+                <div className="flex items-center gap-5 sm:gap-7">
                   <div>
-                    <div className="text-[11px] font-medium text-slate-400">Round Timer</div>
+                    <div className="text-[11px] font-medium text-slate-400">Timer</div>
                     <div
-                      className={`font-mono-nums text-2xl sm:text-3xl font-bold tabular-nums leading-tight ${
+                      className={`font-mono-nums text-xl sm:text-2xl font-bold tabular-nums leading-tight ${
                         isTimeLow ? 'text-[#F97316]' : 'text-white'
                       }`}
                     >
                       {countdown !== null ? `${spec.roundTimeSec.toFixed(1)}s` : `${remainingSec.toFixed(1)}s`}
                     </div>
                   </div>
-                  <div className="h-9 w-px bg-slate-800" aria-hidden="true" />
+                  <div className="h-8 w-px bg-slate-800" aria-hidden="true" />
                   <div>
                     <div className="text-[11px] font-medium text-slate-400">Score</div>
-                    <div className="font-display text-2xl sm:text-3xl font-bold text-[#FDE047] tabular-nums leading-tight">
+                    <div className="font-display text-xl sm:text-2xl font-bold text-[#FDE047] tabular-nums leading-tight">
                       {player1.score}
                     </div>
                   </div>
-                  <div className="h-9 w-px bg-slate-800 hidden sm:block" aria-hidden="true" />
+                  <div className="h-8 w-px bg-slate-800 hidden sm:block" aria-hidden="true" />
                   <div className="hidden sm:block">
                     <div className="text-[11px] font-medium text-slate-400">Accuracy</div>
-                    <div className="font-mono-nums text-2xl font-bold text-slate-200 tabular-nums leading-tight">
+                    <div className="font-mono-nums text-xl font-bold text-slate-200 tabular-nums leading-tight">
                       {accuracyPct}%
+                    </div>
+                  </div>
+                  <div className="h-8 w-px bg-slate-800 hidden md:block" aria-hidden="true" />
+                  <div className="hidden md:block">
+                    <div className="text-[11px] font-medium text-slate-400">Streak</div>
+                    <div className="font-mono-nums text-xl font-bold text-white tabular-nums leading-tight">
+                      {player1.streak}
                     </div>
                   </div>
                 </div>
@@ -1570,7 +1473,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                   <button
                     type="button"
                     onClick={() => startMatch({ mode: 'competition' })}
-                    className="px-3.5 py-2 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 hover:border-[#EAB308]/50 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-3 py-1.5 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 hover:border-[#EAB308]/50 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Users className="w-3.5 h-3.5 text-[#EAB308]" />
                     <span>Competition</span>
@@ -1578,7 +1481,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                   <button
                     type="button"
                     onClick={() => setIsPaused((p) => !p)}
-                    className="px-3.5 py-2 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-3 py-1.5 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
                     <span>{isPaused ? 'Resume' : 'Pause'}</span>
@@ -1586,7 +1489,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                   <button
                     type="button"
                     onClick={() => startMatch()}
-                    className="px-3.5 py-2 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-3 py-1.5 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Restart</span>
@@ -1594,133 +1497,50 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                 </div>
               </div>
 
-              {/* Main Single Player Stage: Dominant Large Moving Circle + Dedicated Target & Input Dock */}
-              <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-10 items-center py-1">
-                {/* Dominant Circular Playing Area */}
-                <div className="lg:col-span-7 flex flex-col items-center justify-center gap-3.5">
-                  <p className="text-sm sm:text-base font-semibold text-[#FBBF24] text-center">
-                    {activeRound?.instruction || 'Prepare for next target'}
-                  </p>
-                  <CircularArena
-                    round={activeRound}
-                    difficulty={difficulty}
-                    isPaused={isPaused}
-                    countdown={countdown}
-                    roundElapsedMs={roundElapsedMs}
-                    roundTimeLimitSec={spec.roundTimeSec}
-                    roundBanner={roundBanner}
-                    sizeVariant="large"
-                    onDirectSelectValue={
-                      activeRound?.inputType === 'symbol-pad'
-                        ? (val) => handleSymbolSelect(1, val)
-                        : undefined
-                    }
-                  />
-                </div>
-
-                {/* Target Reference & Tactile Input Panel */}
-                <div className="lg:col-span-5 flex flex-col gap-4 max-w-md w-full mx-auto">
-                  {/* Active Target + Live Time Bar Strip */}
-                  <div className="rounded-2xl bg-[#0B1528] border border-slate-800 px-5 py-4 flex flex-col gap-3">
-                    <div className="flex items-center justify-between gap-4">
-                      <div>
-                        <div className="text-xs font-medium text-[#F59E0B]">Active Target</div>
-                        <div className="text-xs text-slate-400 font-mono-nums tabular-nums mt-0.5">
-                          Streak {player1.streak} · Clock {formatClock(matchElapsedSec)}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2.5">
-                        {activeRound?.category === 'image' ? (
-                          <div className="flex items-center gap-2">
-                            <CognitiveSymbolIcon
-                              symbolId={activeRound.targetValue}
-                              className="w-7 h-7 text-[#FDE047]"
-                            />
-                            <span className="font-display text-lg font-bold text-white">
-                              {activeRound.targetDisplay}
-                            </span>
-                          </div>
-                        ) : activeRound?.category === 'smart' &&
-                          activeRound.smartModule === 'dual-signal' ? (
-                          <div className="flex items-center gap-2">
-                            <CognitiveSymbolIcon
-                              symbolId={activeRound.targetDisplay}
-                              className="w-7 h-7 text-[#FDE047]"
-                            />
-                            <span className="font-display text-base font-bold text-white">
-                              {getSymbolById(activeRound.targetDisplay).label}
-                            </span>
-                          </div>
-                        ) : activeRound?.category === 'smart' &&
-                          activeRound.smartModule === 'odd-signal' ? (
-                          <span className="font-display text-lg font-bold text-[#FDE047]">
-                            Unique Symbol
-                          </span>
-                        ) : activeRound?.flashTargetMs &&
-                          countdown === null &&
-                          !roundBanner &&
-                          roundElapsedMs >= activeRound.flashTargetMs ? (
-                          <span className="font-display text-2xl font-bold text-slate-400 tracking-widest">
-                            ?
-                          </span>
-                        ) : (
-                          <span className="font-display text-4xl font-bold text-[#FDE047] tabular-nums leading-none">
-                            {countdown !== null ? '—' : activeRound?.targetDisplay ?? '—'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Smooth Round Countdown Progress Bar */}
-                    <div className="w-full h-1.5 bg-[#060E1D] rounded-full overflow-hidden">
-                      <div
-                        className={`h-full transition-[width] duration-75 ${
-                          isTimeLow ? 'bg-[#F97316]' : 'bg-[#EAB308]'
-                        }`}
-                        style={{
-                          width: `${countdown !== null ? 100 : remainingPct}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Tactile Numeric Keypad / Symbol Selector */}
-                  <PlayerPanel
-                    player={player1}
-                    side="center"
-                    inputType={activeRound?.inputType ?? 'keypad'}
-                    symbolOptions={activeRound?.symbolOptions}
-                    disabled={controlsDisabled}
-                    liveElapsedMs={roundElapsedMs}
-                    onDigitPress={(d) => handleDigitInput(1, d)}
-                    onClear={() => handleClearInput(1)}
-                    onBackspace={() => handleBackspaceInput(1)}
-                    onSubmit={() => handleSubmitInput(1)}
-                    onSymbolSelect={(symId) => handleSymbolSelect(1, symId)}
-                    keyboardHint={
-                      activeRound?.inputType === 'keypad'
-                        ? 'Keyboard: 0–9 · Backspace · Enter'
-                        : 'Select a symbol below or directly on the circle'
-                    }
-                  />
-                </div>
+              {/* Centered Single-Screen Interactive Circular Arena — Zero Keypad */}
+              <div className="flex-1 flex flex-col items-center justify-center gap-2.5">
+                <p className="text-xs sm:text-sm font-semibold text-[#FBBF24] text-center">
+                  {activeRound?.instruction || 'Find and tap the target directly on the circle'}
+                </p>
+                <CircularArena
+                  round={activeRound}
+                  difficulty={difficulty}
+                  isPaused={isPaused}
+                  countdown={countdown}
+                  roundElapsedMs={roundElapsedMs}
+                  roundTimeLimitSec={spec.roundTimeSec}
+                  roundBanner={roundBanner}
+                  sizeVariant="large"
+                  playerAccent="gold"
+                  wrongItemId={wrongItemByPlayer[1]}
+                  onDirectSelectValue={(val, itemId) => handleDirectTap(1, val, itemId)}
+                />
               </div>
             </div>
           );
         })()}
 
         {/* ============================================================
-            VIEW 3B: TWO-PLAYER COMPETITION SPLIT-SCREEN ARENA
+            VIEW 3B: TWO-PLAYER COMPETITION — DUAL DIRECT-TAP CIRCLES
            ============================================================ */}
         {view === 'playing' && mode === 'competition' && (() => {
           const totalMatchPts = player1.score + player2.score;
           const p1SharePct =
             totalMatchPts > 0 ? Math.round((player1.score / totalMatchPts) * 100) : 50;
+          const remainingSec = Math.max(0, spec.roundTimeSec - roundElapsedMs / 1000);
+          const p1Acc =
+            player1.attemptsCount > 0
+              ? Math.round((player1.correctCount / player1.attemptsCount) * 100)
+              : 100;
+          const p2Acc =
+            player2.attemptsCount > 0
+              ? Math.round((player2.correctCount / player2.attemptsCount) * 100)
+              : 100;
 
           return (
-            <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex-1 flex flex-col gap-4">
-              {/* Competition Match Header Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-800/80">
+            <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex-1 flex flex-col justify-between gap-3">
+              {/* Competition Header Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-slate-800/80">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <h2 className="font-display text-lg sm:text-xl font-bold text-white">
                     {categoryTitle} · Competition
@@ -1730,12 +1550,14 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                   </span>
                   <div className="text-xs text-slate-400 flex items-center gap-2 font-mono-nums tabular-nums">
                     <span className="text-[#FDE047] font-semibold">
-                      Round {currentRoundNum} of {totalRounds}
+                      Round {currentRoundNum} / {totalRounds}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="capitalize">{difficulty}</span>
                     <span aria-hidden="true">·</span>
-                    <span>Clock {formatClock(matchElapsedSec)}</span>
+                    <span>
+                      {countdown !== null ? `${spec.roundTimeSec.toFixed(1)}s` : `${remainingSec.toFixed(1)}s left`}
+                    </span>
                   </div>
                 </div>
 
@@ -1743,7 +1565,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                   <button
                     type="button"
                     onClick={() => startMatch({ mode: 'single' })}
-                    className="px-3.5 py-2 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 hover:border-[#EAB308]/50 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-3 py-1.5 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 hover:border-[#EAB308]/50 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <User className="w-3.5 h-3.5 text-[#EAB308]" />
                     <span>Single</span>
@@ -1751,7 +1573,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                   <button
                     type="button"
                     onClick={() => setIsPaused((p) => !p)}
-                    className="px-3.5 py-2 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-3 py-1.5 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
                     <span>{isPaused ? 'Resume' : 'Pause'}</span>
@@ -1759,7 +1581,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                   <button
                     type="button"
                     onClick={() => startMatch()}
-                    className="px-3.5 py-2 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-3 py-1.5 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Restart</span>
@@ -1767,59 +1589,64 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                 </div>
               </div>
 
-              {/* Balanced 3-Column Horizontal Split-Screen Competition Grid */}
-              <div className="flex-1 grid grid-cols-1 lg:grid-cols-[minmax(280px,1fr)_minmax(400px,1.25fr)_minmax(280px,1fr)] gap-5 xl:gap-7 items-center">
-                {/* LEFT PLAYER AREA */}
-                <div className="order-2 lg:order-1 w-full">
-                  <PlayerPanel
-                    player={player1}
-                    side="left"
-                    inputType={activeRound?.inputType ?? 'keypad'}
-                    symbolOptions={activeRound?.symbolOptions}
-                    disabled={controlsDisabled}
-                    isLeading={p1Leading}
-                    liveElapsedMs={roundElapsedMs}
-                    onDigitPress={(d) => handleDigitInput(1, d)}
-                    onClear={() => handleClearInput(1)}
-                    onBackspace={() => handleBackspaceInput(1)}
-                    onSubmit={() => handleSubmitInput(1)}
-                    onSymbolSelect={(symId) => handleSymbolSelect(1, symId)}
-                    keyboardHint={
-                      activeRound?.inputType === 'keypad' ? 'Keys: Top-row 0–9 · Enter' : undefined
-                    }
+              {/* Head-to-Head Score Balance Strip */}
+              <div className="w-full max-w-3xl mx-auto flex flex-col gap-1">
+                <div className="flex items-center justify-between text-xs font-mono-nums tabular-nums">
+                  <span className="font-semibold text-sky-300">
+                    {player1.name}: <strong className="text-white text-sm">{player1.score}</strong>
+                  </span>
+                  <span className="text-[#FBBF24] font-body font-medium hidden sm:inline">
+                    {activeRound?.instruction || 'First player to tap the target wins the round'}
+                  </span>
+                  <span className="font-semibold text-[#FBBF24]">
+                    <strong className="text-white text-sm">{player2.score}</strong> : {player2.name}
+                  </span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden flex">
+                  <div
+                    className="h-full bg-sky-400 transition-[width] duration-300"
+                    style={{ width: `${p1SharePct}%` }}
+                  />
+                  <div
+                    className="h-full bg-[#F59E0B] transition-[width] duration-300"
+                    style={{ width: `${100 - p1SharePct}%` }}
                   />
                 </div>
+              </div>
 
-                {/* CENTRAL SHARED CIRCULAR ARENA (Focal Anchor) */}
-                <div className="order-1 lg:order-2 flex flex-col items-center justify-center gap-3.5">
-                  {/* Live Head-to-Head Scoreboard Bar */}
-                  <div className="w-full max-w-[440px] flex flex-col gap-1.5">
-                    <div className="flex items-baseline justify-between text-xs font-mono-nums tabular-nums">
-                      <span className="font-semibold text-sky-300">
-                        {player1.name}: <strong className="text-white text-sm">{player1.score}</strong>
-                      </span>
-                      <span className="text-slate-400">
-                        {Math.max(0, spec.roundTimeSec - roundElapsedMs / 1000).toFixed(1)}s left
-                      </span>
-                      <span className="font-semibold text-[#FBBF24]">
-                        <strong className="text-white text-sm">{player2.score}</strong> :{player2.name}
-                      </span>
+              {/* Symmetric Dual Direct-Tap Arenas (Left Player vs Right Player) */}
+              <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 xl:gap-10 items-center">
+                {/* LEFT PLAYER ARENA */}
+                <section
+                  aria-label={`${player1.name} Arena`}
+                  className="flex flex-col items-center justify-center gap-3"
+                >
+                  <div className="w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border border-sky-400/35">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded-full border-2 border-sky-400/70 bg-sky-950/50 text-sky-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
+                        {player1.initials}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-display text-sm font-semibold text-white truncate">
+                            {player1.name}
+                          </span>
+                          {p1Leading && (
+                            <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
+                              · Leader
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
+                          Wins {player1.roundsWon} · Acc {p1Acc}%
+                        </div>
+                      </div>
                     </div>
-                    <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden flex">
-                      <div
-                        className="h-full bg-sky-400 transition-[width] duration-300"
-                        style={{ width: `${p1SharePct}%` }}
-                      />
-                      <div
-                        className="h-full bg-[#F59E0B] transition-[width] duration-300"
-                        style={{ width: `${100 - p1SharePct}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="text-center">
-                    <div className="text-sm font-semibold text-[#FBBF24]">
-                      {activeRound?.instruction || 'Shared Challenge Arena'}
+                    <div className="text-right shrink-0">
+                      <div className="font-display text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
+                        {player1.score}
+                      </div>
+                      <div className="text-[11px] text-sky-300 mt-0.5">Left Arena</div>
                     </div>
                   </div>
 
@@ -1832,33 +1659,63 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                     roundTimeLimitSec={spec.roundTimeSec}
                     roundBanner={roundBanner}
                     sizeVariant="competition"
+                    playerAccent="sky"
+                    wrongItemId={wrongItemByPlayer[1]}
+                    onDirectSelectValue={(val, itemId) => handleDirectTap(1, val, itemId)}
                   />
-                </div>
+                </section>
 
-                {/* RIGHT PLAYER AREA (Mirrored Symmetry, Zero Advantage) */}
-                <div className="order-3 w-full">
-                  <PlayerPanel
-                    player={player2}
-                    side="right"
-                    inputType={activeRound?.inputType ?? 'keypad'}
-                    symbolOptions={activeRound?.symbolOptions}
-                    disabled={controlsDisabled || opponentType === 'ai'}
-                    isLeading={p2Leading}
-                    liveElapsedMs={roundElapsedMs}
-                    onDigitPress={(d) => handleDigitInput(2, d)}
-                    onClear={() => handleClearInput(2)}
-                    onBackspace={() => handleBackspaceInput(2)}
-                    onSubmit={() => handleSubmitInput(2)}
-                    onSymbolSelect={(symId) => handleSymbolSelect(2, symId)}
-                    keyboardHint={
-                      opponentType === 'ai'
-                        ? 'AI Rival active'
-                        : activeRound?.inputType === 'keypad'
-                        ? 'Keys: Numpad 0–9 · Numpad Enter'
-                        : undefined
-                    }
+                {/* RIGHT PLAYER ARENA */}
+                <section
+                  aria-label={`${player2.name} Arena`}
+                  className="flex flex-col items-center justify-center gap-3"
+                >
+                  <div className="w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border border-[#F59E0B]/35">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded-full border-2 border-[#F59E0B]/70 bg-amber-950/40 text-amber-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
+                        {player2.initials}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-display text-sm font-semibold text-white truncate">
+                            {player2.name}
+                          </span>
+                          {p2Leading && (
+                            <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
+                              · Leader
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
+                          Wins {player2.roundsWon} · Acc {p2Acc}%
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-display text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
+                        {player2.score}
+                      </div>
+                      <div className="text-[11px] text-[#FBBF24] mt-0.5">
+                        {opponentType === 'ai' ? 'AI Rival' : 'Right Arena'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <CircularArena
+                    round={activeRound}
+                    difficulty={difficulty}
+                    isPaused={isPaused}
+                    countdown={countdown}
+                    roundElapsedMs={roundElapsedMs}
+                    roundTimeLimitSec={spec.roundTimeSec}
+                    roundBanner={roundBanner}
+                    sizeVariant="competition"
+                    playerAccent="amber"
+                    wrongItemId={wrongItemByPlayer[2]}
+                    interactionDisabled={opponentType === 'ai'}
+                    onDirectSelectValue={(val, itemId) => handleDirectTap(2, val, itemId)}
                   />
-                </div>
+                </section>
               </div>
             </div>
           );

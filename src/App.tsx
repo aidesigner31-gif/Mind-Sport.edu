@@ -21,6 +21,7 @@ export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => isAppAuthenticated());
   const [userRole, setUserRole] = useState<UserRole>(() => getAppUserRole());
   const [currentMode, setCurrentMode] = useState<GameMode>('main-menu');
+  const [menuSection, setMenuSection] = useState<'root' | 'math'>('root');
   const [selectedTheme, setSelectedTheme] = useState<LEDTheme>('cyber-neon');
   const [soundSettings, setSoundSettings] = useState<SoundSettings>({
     masterVolume: 0.8,
@@ -59,6 +60,7 @@ export default function App() {
   const handleLoginSuccess = (role: UserRole) => {
     setIsAuthenticated(true);
     setUserRole(role);
+    setMenuSection('root');
     if (role === 'admin') {
       setCurrentMode('teacher-dashboard');
     } else {
@@ -70,6 +72,7 @@ export default function App() {
     setAppAuthenticated(false);
     setIsAuthenticated(false);
     setUserRole('student');
+    setMenuSection('root');
     setCurrentMode('main-menu');
   };
 
@@ -80,7 +83,14 @@ export default function App() {
 
   // Dedicated full-viewport Speed Digit Interactive Mind Games Platform
   if (currentMode === 'speed-digit') {
-    return <SpeedDigitPlatform onBackToMindSport={() => setCurrentMode('main-menu')} />;
+    return (
+      <SpeedDigitPlatform
+        onBackToMindSport={() => {
+          setMenuSection('root');
+          setCurrentMode('main-menu');
+        }}
+      />
+    );
   }
 
   return (
@@ -111,6 +121,8 @@ export default function App() {
           <MainMenu
             userRole={userRole}
             adminSettings={adminSettings}
+            menuSection={menuSection}
+            onChangeMenuSection={setMenuSection}
             onSelectMode={(mode) => setCurrentMode(mode)}
             selectedTheme={selectedTheme}
             onChangeTheme={(t) => setSelectedTheme(t)}
@@ -123,7 +135,10 @@ export default function App() {
         {currentMode === 'single-player' && (
           <SinglePlayerGame
             theme={selectedTheme}
-            onBackToMenu={() => setCurrentMode('main-menu')}
+            onBackToMenu={() => {
+              setMenuSection('math');
+              setCurrentMode('main-menu');
+            }}
             adminSettings={adminSettings}
           />
         )}
@@ -131,7 +146,10 @@ export default function App() {
         {currentMode === 'two-player' && (
           <TwoPlayerGame
             theme={selectedTheme}
-            onBackToMenu={() => setCurrentMode('main-menu')}
+            onBackToMenu={() => {
+              setMenuSection('math');
+              setCurrentMode('main-menu');
+            }}
             adminSettings={adminSettings}
             onSwitchToCompetition={() => setCurrentMode('competition')}
           />
@@ -139,14 +157,20 @@ export default function App() {
 
         {currentMode === 'competition' && (
           <CompetitionMode
-            onBackToMenu={() => setCurrentMode('main-menu')}
+            onBackToMenu={() => {
+              setMenuSection('math');
+              setCurrentMode('main-menu');
+            }}
             adminSettings={adminSettings}
           />
         )}
 
         {currentMode === 'teacher-dashboard' && (
           <TeacherDashboard
-            onBackToMenu={() => setCurrentMode('main-menu')}
+            onBackToMenu={() => {
+              setMenuSection('root');
+              setCurrentMode('main-menu');
+            }}
             adminSettings={adminSettings}
             onUpdateAdminSettings={handleUpdateAdminSettings}
           />
