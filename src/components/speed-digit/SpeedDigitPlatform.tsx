@@ -741,14 +741,14 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
               clearAllTimers();
               setView('hub');
             }}
-            className="font-display text-lg sm:text-xl font-bold tracking-[0.14em] text-white hover:text-[#FDE047] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-display text-lg sm:text-xl font-bold tracking-[0.16em] text-white hover:text-[#FDE047] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            SPEED <span className="text-[#EAB308]">DIGIT</span>
+            <span className="text-[#EAB308]">VISION</span>
           </button>
 
           {/* Zone 2: Clean Single-Line Nav Links */}
           <nav
-            aria-label="Speed Digit Navigation"
+            aria-label="Vision Navigation"
             className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300"
           >
             <button
@@ -1106,7 +1106,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
               <div>
                 <div className="text-xs font-medium text-[#F59E0B] mb-1">
-                  Match Configuration · Speed Digit Arena
+                  Match Configuration · Vision Arena
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
                   {categoryTitle} Setup

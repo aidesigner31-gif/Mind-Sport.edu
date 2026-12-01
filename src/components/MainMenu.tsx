@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { GameMode, LEDTheme, SoundSettings, AdminSettings } from '../types';
 import { soundEngine } from '../utils/audio';
-import { Play, Users, Trophy, Volume2, ShieldCheck, Lock, LogOut, GraduationCap, Orbit, Calculator, ArrowLeft } from 'lucide-react';
+import { Play, Users, Trophy, Volume2, ShieldCheck, Lock, LogOut, GraduationCap, Eye, Calculator, ArrowLeft } from 'lucide-react';
 import { AdminLoginModal } from './AdminLoginModal';
 import { UserRole } from '../utils/appAuth';
 import { getActiveSpeedInfo, fetchRemoteAdminSettings } from '../utils/adminSettings';
@@ -79,8 +79,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           className="flex items-center gap-2.5 cursor-pointer"
         >
           <div className="w-3 h-3 bg-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.9)] rounded-sm" />
-          <span className="text-base sm:text-lg font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-fuchsia-400 to-purple-400">
-            Mind Sport
+          <span className="text-base sm:text-lg font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-pink-500 via-fuchsia-400 to-purple-400 whitespace-nowrap">
+            By Mohammed Al-Tal
           </span>
         </button>
 
@@ -146,7 +146,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               Mind Sport
             </h1>
 
-            {/* Two Primary Platform Entry Icons: Math & Speed Digit */}
+            {/* Two Primary Platform Entry Icons: Math & Vision */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 w-full max-w-3xl">
               {/* Math Platform Card */}
               <button
@@ -164,7 +164,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 <h2 className="text-3xl sm:text-4xl font-black text-white">Math</h2>
               </button>
 
-              {/* Speed Digit Platform Card */}
+              {/* Vision Platform Card */}
               <button
                 type="button"
                 onClick={() => {
@@ -175,9 +175,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               >
                 <div className="absolute top-0 right-0 w-36 h-36 bg-[#EAB308]/15 rounded-full blur-2xl group-hover:bg-[#EAB308]/25 transition-all" />
                 <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#EAB308]/15 text-[#FACC15] border border-[#EAB308]/45 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-[0_0_20px_rgba(234,179,8,0.3)]">
-                  <Orbit className="w-8 h-8 sm:w-10 sm:h-10" />
+                  <Eye className="w-8 h-8 sm:w-10 sm:h-10" />
                 </div>
-                <h2 className="text-3xl sm:text-4xl font-black text-white">Speed Digit</h2>
+                <h2 className="text-3xl sm:text-4xl font-black text-white">Vision</h2>
               </button>
             </div>
           </>
