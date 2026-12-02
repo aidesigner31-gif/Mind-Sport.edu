@@ -3,6 +3,7 @@ import {
   LeaderboardEntry,
   OrbitalItem,
   SmartModuleId,
+  SmartRoundKind,
   SpeedDigitCategory,
   SpeedDigitDifficulty,
   SymbolDef,
@@ -63,25 +64,28 @@ export interface SmartModuleMeta {
 
 export const SMART_MODULES: SmartModuleMeta[] = [
   {
-    id: 'dual-signal',
-    title: 'Dual Signal Link',
-    subtitle: 'Symbol-to-number visual tracking',
-    ruleSummary: 'Locate the orbiting target symbol paired with its number and tap it directly on the circle.',
+    id: 'mixed-flash',
+    title: 'Mixed Flash',
+    subtitle: 'Numbers & shapes in one game',
+    ruleSummary:
+      'A number or shape flashes then vanishes. Tap the moving 0–9 digits in sequence (e.g. 1 then 2 for 12) or tap the matching moving shape.',
     inputType: 'keypad',
   },
   {
-    id: 'odd-signal',
-    title: 'Unique Signal Scan',
-    subtitle: 'Rapid anomaly identification',
-    ruleSummary: 'Spot the single orbiting symbol that appears only once in the ring and tap it directly.',
+    id: 'numbers-flash',
+    title: 'Numbers Flash',
+    subtitle: '0–9 free-moving digit sequence',
+    ruleSummary:
+      'A 1-digit or 2-digit number flashes then disappears. Catch and tap the moving 0–9 digits in exact order.',
+    inputType: 'keypad',
+  },
+  {
+    id: 'shapes-flash',
+    title: 'Shapes Flash',
+    subtitle: 'Free-moving visual symbols',
+    ruleSummary:
+      'A target shape flashes then vanishes. Spot and tap the matching shape gliding inside the circular arena.',
     inputType: 'symbol-pad',
-  },
-  {
-    id: 'memory-ring',
-    title: 'Memory Flash Lock',
-    subtitle: 'Short-term visual retention under motion',
-    ruleSummary: 'The target number flashes briefly before vanishing. Recall and tap it on the moving circle.',
-    inputType: 'keypad',
   },
 ];
 
@@ -233,6 +237,34 @@ export function generateImageChallengeRound(
   };
 }
 
+function buildOrbitalItems(
+  roundNumber: number,
+  values: string[],
+  ringCounts: number[],
+  isTargetFn: (val: string) => boolean,
+  prefix: string
+): OrbitalItem[] {
+  const items: OrbitalItem[] = [];
+  let cursor = 0;
+
+  ringCounts.forEach((count, ringIndex) => {
+    const randomPhase = Math.floor(Math.random() * 360);
+    for (let i = 0; i < count && cursor < values.length; i++) {
+      const val = values[cursor++];
+      items.push({
+        id: `r${roundNumber}-${prefix}-${ringIndex}-${i}-${val}`,
+        ringIndex,
+        angleOffsetDeg: (randomPhase + (360 / count) * i) % 360,
+        value: val,
+        isTarget: isTargetFn(val),
+        isHighlighted: false,
+      });
+    }
+  });
+
+  return items;
+}
+
 export function generateSmartChallengeRound(
   roundNumber: number,
   difficulty: SpeedDigitDifficulty,
@@ -240,114 +272,91 @@ export function generateSmartChallengeRound(
   previousTarget?: string
 ): ChallengeRound {
   const spec = DIFFICULTY_SPECS[difficulty];
-  const totalSlots = spec.itemsPerRing.reduce((a, b) => a + b, 0);
+  const flashMs = difficulty === 'master' ? 850 : difficulty === 'pro' ? 1100 : 1400;
 
-  if (smartModule === 'dual-signal') {
-    // Each orbiting node pairs a unique symbol with a unique number.
-    // The central cue shows the target symbol; players must track that symbol in the ring and enter its paired number!
-    const ringCounts = spec.itemsPerRing.map((c) => Math.min(c, 8));
-    const slotTotal = Math.min(
-      COGNITIVE_SYMBOLS.length,
-      ringCounts.reduce((a, b) => a + b, 0)
-    );
-    const chosenSymbols = shuffle(COGNITIVE_SYMBOLS).slice(0, slotTotal);
-    const chosenNumbers = pickUniqueNumbers(slotTotal, Math.min(spec.numberMax, 69));
+  // Mixed mode alternates numbers and shapes within the same game (odd rounds = number, even rounds = shape)
+  const smartKind: SmartRoundKind =
+    smartModule === 'numbers-flash'
+      ? 'number'
+      : smartModule === 'shapes-flash'
+      ? 'shape'
+      : roundNumber % 2 === 1
+      ? 'number'
+      : 'shape';
 
-    let targetIdx = Math.floor(Math.random() * slotTotal);
-    if (previousTarget && String(chosenNumbers[targetIdx]) === previousTarget) {
-      targetIdx = (targetIdx + 1) % slotTotal;
+  if (smartKind === 'number') {
+    // Mix 2-digit numbers (like 12, 34, 47) and 1-digit numbers (like 1, 5, 9)
+    const pickSingleDigit = roundNumber > 1 && roundNumber % 3 === 0;
+    let targetNum = pickSingleDigit
+      ? Math.floor(Math.random() * 9) + 1
+      : Math.floor(Math.random() * (spec.numberMax - 10)) + 10;
+
+    if (previousTarget && String(targetNum) === previousTarget) {
+      targetNum = pickSingleDigit
+        ? ((targetNum + 3) % 9) + 1
+        : Math.max(10, (targetNum + 13) % spec.numberMax);
     }
 
-    const targetSym = chosenSymbols[targetIdx];
-    const targetNum = String(chosenNumbers[targetIdx]);
-
-    const items: OrbitalItem[] = [];
-    let cursor = 0;
-    ringCounts.forEach((count, ringIndex) => {
-      const actualCount = Math.min(count, slotTotal - cursor);
-      const randomPhase = Math.floor(Math.random() * 360);
-      for (let i = 0; i < actualCount; i++) {
-        const sym = chosenSymbols[cursor];
-        const num = String(chosenNumbers[cursor]);
-        items.push({
-          id: `r${roundNumber}-dual-${ringIndex}-${i}`,
-          ringIndex,
-          angleOffsetDeg: (randomPhase + (360 / actualCount) * i) % 360,
-          value: num,
-          secondaryValue: sym.id,
-          isTarget: cursor === targetIdx,
-          isHighlighted: false, // Player must actively visually track the symbol!
-        });
-        cursor++;
-      }
-    });
+    const targetStr = String(targetNum);
+    // Always orbit the 10 individual digits 0 through 9 on the concentric golden rings
+    const digits = shuffle(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    const ringCounts = spec.rings === 3 ? [3, 3, 4] : [4, 6];
+    const items = buildOrbitalItems(
+      roundNumber,
+      digits,
+      ringCounts,
+      (val) => targetStr.includes(val),
+      'smart-num'
+    );
 
     return {
       roundNumber,
       category: 'smart',
       smartModule,
-      instruction: `Find ${targetSym.label} on the circle and tap it`,
-      targetValue: targetNum,
-      targetDisplay: targetSym.id, // Central display renders the symbol cue
+      smartKind: 'number',
+      instruction:
+        targetStr.length > 1
+          ? 'Memorize the number, then tap its orbiting digits in order on the circle'
+          : 'Memorize the digit, then tap it directly on the circle',
+      targetValue: targetStr,
+      targetDisplay: targetStr,
       inputType: 'keypad',
       items,
+      flashTargetMs: flashMs,
     };
   }
 
-  if (smartModule === 'odd-signal') {
-    // One unique symbol appears once; all other slots repeat 3-4 distractor symbols multiple times.
-    const shuffledSymbols = shuffle(COGNITIVE_SYMBOLS);
-    let uniqueSym = shuffledSymbols[0];
-    if (previousTarget && uniqueSym.id === previousTarget) {
-      uniqueSym = shuffledSymbols[1];
-    }
-    const repeatingPool = shuffledSymbols.filter((s) => s.id !== uniqueSym.id).slice(0, 4);
-    const extraDistractors = shuffledSymbols.filter(
-      (s) => s.id !== uniqueSym.id && !repeatingPool.some((r) => r.id === s.id)
-    );
-    const padSymbols = shuffle([uniqueSym, ...repeatingPool, ...extraDistractors.slice(0, 3)]);
-
-    const targetSlotIndex = Math.floor(Math.random() * totalSlots);
-    const items: OrbitalItem[] = [];
-    let cursor = 0;
-    spec.itemsPerRing.forEach((ringCount, ringIndex) => {
-      const randomPhase = Math.floor(Math.random() * 360);
-      for (let i = 0; i < ringCount; i++) {
-        const isUnique = cursor === targetSlotIndex;
-        const sym = isUnique ? uniqueSym : repeatingPool[cursor % repeatingPool.length];
-        items.push({
-          id: `r${roundNumber}-odd-${ringIndex}-${i}`,
-          ringIndex,
-          angleOffsetDeg: (randomPhase + (360 / ringCount) * i) % 360,
-          value: sym.id,
-          isTarget: isUnique,
-          isHighlighted: false,
-        });
-        cursor++;
-      }
-    });
-
-    return {
-      roundNumber,
-      category: 'smart',
-      smartModule,
-      instruction: 'Tap the unique symbol appearing only once on the circle',
-      targetValue: uniqueSym.id,
-      targetDisplay: 'UNIQUE',
-      inputType: 'symbol-pad',
-      items,
-      symbolOptions: padSymbols.map((s) => s.id),
-    };
+  // Shape round: flash a shape in the center, hide it, then orbit distinct shapes on the golden rings
+  const pool = shuffle(COGNITIVE_SYMBOLS);
+  let targetSym = pool[0];
+  if (previousTarget && targetSym.id === previousTarget) {
+    targetSym = pool[1];
   }
+  const ringCounts =
+    difficulty === 'master' ? [3, 4, 5] : difficulty === 'pro' ? [4, 6] : [4, 4];
+  const shapeCount = ringCounts.reduce((a, b) => a + b, 0);
+  const distractors = pool.filter((s) => s.id !== targetSym.id).slice(0, shapeCount - 1);
+  const chosenShapes = shuffle([targetSym, ...distractors]);
+  const items = buildOrbitalItems(
+    roundNumber,
+    chosenShapes.map((s) => s.id),
+    ringCounts,
+    (val) => val === targetSym.id,
+    'smart-shape'
+  );
 
-  // memory-ring: Number Challenge variant where the central target flashes briefly then hides
-  const baseRound = generateNumberChallengeRound(roundNumber, difficulty, previousTarget);
   return {
-    ...baseRound,
+    roundNumber,
     category: 'smart',
-    smartModule: 'memory-ring',
-    instruction: 'Memorize the target number and tap it on the moving circle',
-    flashTargetMs: difficulty === 'master' ? 950 : difficulty === 'pro' ? 1250 : 1550,
+    smartModule,
+    smartKind: 'shape',
+    instruction: 'Memorize the shape, then tap the matching symbol directly on the circle',
+    targetValue: targetSym.id,
+    targetDisplay: targetSym.label,
+    inputType: 'symbol-pad',
+    items,
+    symbolOptions: chosenShapes.map((s) => s.id),
+    flashTargetMs: flashMs,
   };
 }
 
@@ -355,7 +364,7 @@ export function generateRoundForConfig(
   category: SpeedDigitCategory,
   roundNumber: number,
   difficulty: SpeedDigitDifficulty,
-  smartModule: SmartModuleId = 'dual-signal',
+  smartModule: SmartModuleId = 'mixed-flash',
   previousTarget?: string
 ): ChallengeRound {
   if (category === 'number') {

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { soundEngine } from '../../utils/audio';
 import { CircularArena } from './CircularArena';
+import { SmartCompetitionArena } from './SmartCompetitionArena';
 import {
   DIFFICULTY_SPECS,
   SMART_MODULES,
@@ -86,9 +87,9 @@ const CATEGORY_CARDS: {
     id: 'smart',
     index: '03',
     title: 'Smart Challenge',
-    subtitle: 'Modular cognitive protocols',
+    subtitle: 'Flash memory & free motion',
     description:
-      'Configurable multi-rule cognitive challenges featuring Dual Signal Link, Unique Signal Scan, and Memory Flash Lock.',
+      'A target number or shape flashes then vanishes. Tap the moving 0–9 digits in sequence or catch the matching moving shape inside the circular arena.',
   },
 ];
 
@@ -98,7 +99,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
   const [category, setCategory] = useState<SpeedDigitCategory>('number');
   const [mode, setMode] = useState<SpeedDigitMode>('single');
   const [difficulty, setDifficulty] = useState<SpeedDigitDifficulty>('pro');
-  const [smartModule, setSmartModule] = useState<SmartModuleId>('dual-signal');
+  const [smartModule, setSmartModule] = useState<SmartModuleId>('mixed-flash');
   const [totalRounds, setTotalRounds] = useState<number>(8);
   const [opponentType, setOpponentType] = useState<'human' | 'ai'>('human');
 
@@ -134,6 +135,11 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
     1: string | null;
     2: string | null;
   }>({ 1: null, 2: null });
+  const [correctItemByPlayer, setCorrectItemByPlayer] = useState<{
+    1: string | null;
+    2: string | null;
+  }>({ 1: null, 2: null });
+  const [smartPhase, setSmartPhase] = useState<'flash' | 'active'>('active');
 
   // Refs for deterministic timing & zero stale closures
   const roundResolvedRef = useRef<boolean>(false);
@@ -145,7 +151,9 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
   const nextRoundTimerRef = useRef<number | null>(null);
   const aiTimerRef = useRef<number | null>(null);
   const countdownTimerRef = useRef<number | null>(null);
+  const flashTimerRef = useRef<number | null>(null);
   const wrongClearTimersRef = useRef<Record<number, number>>({});
+  const correctClearTimersRef = useRef<Record<number, number>>({});
 
   useEffect(() => {
     player1Ref.current = player1;
@@ -172,10 +180,18 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       window.clearInterval(countdownTimerRef.current);
       countdownTimerRef.current = null;
     }
+    if (flashTimerRef.current) {
+      window.clearTimeout(flashTimerRef.current);
+      flashTimerRef.current = null;
+    }
     (Object.values(wrongClearTimersRef.current) as number[]).forEach((t) =>
       window.clearTimeout(t)
     );
     wrongClearTimersRef.current = {};
+    (Object.values(correctClearTimersRef.current) as number[]).forEach((t) =>
+      window.clearTimeout(t)
+    );
+    correctClearTimersRef.current = {};
   }, []);
 
   useEffect(() => {
@@ -274,6 +290,8 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       roundResolvedRef.current = false;
       setRoundBanner(null);
       setWrongItemByPlayer({ 1: null, 2: null });
+      setCorrectItemByPlayer({ 1: null, 2: null });
+      setSmartPhase(category === 'smart' ? 'flash' : 'active');
       setRoundElapsedMs(0);
       setCurrentRoundNum(roundNum);
 
@@ -287,18 +305,18 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       setActiveRound(generated);
       activeRoundRef.current = generated;
 
-      setPlayer1((p) => ({
-        ...p,
-        inputValue: '',
-        status: 'ready',
-      }));
-      setPlayer2((p) => ({
-        ...p,
-        inputValue: '',
-        status: 'ready',
-      }));
+      setPlayer1((p) => {
+        const next: PlayerMatchState = { ...p, inputValue: '', status: 'ready' };
+        player1Ref.current = next;
+        return next;
+      });
+      setPlayer2((p) => {
+        const next: PlayerMatchState = { ...p, inputValue: '', status: 'ready' };
+        player2Ref.current = next;
+        return next;
+      });
 
-      // Short crisp 3-2-1 countdown before round 1, and snappy 2-1 or immediate start between rounds
+      // Short crisp 3-2-1 countdown before round 1, and snappy 2-1 between rounds
       const initialCount = roundNum === 1 ? 3 : 2;
       setCountdown(initialCount);
       try {
@@ -316,13 +334,15 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
             countdownTimerRef.current = null;
           }
           setCountdown(null);
-          roundStartAtRef.current = performance.now();
           setPlayer1((p) => ({ ...p, status: 'playing' }));
           setPlayer2((p) => ({ ...p, status: 'playing' }));
-          try {
-            soundEngine.playBeep(true);
-          } catch {
-            // Ignore
+          if (generated.category !== 'smart') {
+            roundStartAtRef.current = performance.now();
+            try {
+              soundEngine.playBeep(true);
+            } catch {
+              // Ignore
+            }
           }
         } else {
           setCountdown(remaining);
@@ -377,6 +397,8 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       roundResolvedRef.current = false;
       setRoundBanner(null);
       setWrongItemByPlayer({ 1: null, 2: null });
+      setCorrectItemByPlayer({ 1: null, 2: null });
+      setSmartPhase(targetCat === 'smart' ? 'flash' : 'active');
       setRoundElapsedMs(0);
       setCurrentRoundNum(1);
 
@@ -399,13 +421,15 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
             countdownTimerRef.current = null;
           }
           setCountdown(null);
-          roundStartAtRef.current = performance.now();
           setPlayer1((p) => ({ ...p, status: 'playing' }));
           setPlayer2((p) => ({ ...p, status: 'playing' }));
-          try {
-            soundEngine.playBeep(true);
-          } catch {
-            // Ignore
+          if (targetCat !== 'smart') {
+            roundStartAtRef.current = performance.now();
+            try {
+              soundEngine.playBeep(true);
+            } catch {
+              // Ignore
+            }
           }
         } else {
           setCountdown(rem);
@@ -556,9 +580,54 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
     [difficulty, finishMatch, launchRound, mode, totalRounds]
   );
 
+  const isSmartFlashing = activeRound?.category === 'smart' && smartPhase === 'flash';
+
+  // Smart Challenge: flash target centrally on empty screen, then vanish and launch free-floating items
+  useEffect(() => {
+    if (
+      view !== 'playing' ||
+      isPaused ||
+      countdown !== null ||
+      roundBanner ||
+      !activeRound ||
+      activeRound.category !== 'smart' ||
+      smartPhase !== 'flash'
+    ) {
+      return;
+    }
+
+    try {
+      soundEngine.playTargetActivate();
+    } catch {
+      // Ignore
+    }
+
+    const flashDuration = activeRound.flashTargetMs ?? 1100;
+    flashTimerRef.current = window.setTimeout(() => {
+      flashTimerRef.current = null;
+      if (roundResolvedRef.current) return;
+      setSmartPhase('active');
+      roundStartAtRef.current = performance.now();
+      try {
+        soundEngine.playBeep(true);
+      } catch {
+        // Ignore
+      }
+    }, flashDuration);
+
+    return () => {
+      if (flashTimerRef.current) {
+        window.clearTimeout(flashTimerRef.current);
+        flashTimerRef.current = null;
+      }
+    };
+  }, [view, isPaused, countdown, roundBanner, activeRound, smartPhase]);
+
   // Match clock & Round countdown timer
   useEffect(() => {
-    if (view !== 'playing' || isPaused || countdown !== null || roundBanner) return;
+    if (view !== 'playing' || isPaused || countdown !== null || roundBanner || isSmartFlashing) {
+      return;
+    }
 
     const tickInterval = window.setInterval(() => {
       if (roundResolvedRef.current) return;
@@ -577,7 +646,15 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       window.clearInterval(tickInterval);
       window.clearInterval(secInterval);
     };
-  }, [view, isPaused, countdown, roundBanner, spec.roundTimeSec, concludeRoundWithWinner]);
+  }, [
+    view,
+    isPaused,
+    countdown,
+    roundBanner,
+    isSmartFlashing,
+    spec.roundTimeSec,
+    concludeRoundWithWinner,
+  ]);
 
   // AI Rival timing in Competition mode (when opponentType === 'ai')
   useEffect(() => {
@@ -588,6 +665,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       isPaused ||
       countdown !== null ||
       roundBanner ||
+      isSmartFlashing ||
       !activeRound
     ) {
       return;
@@ -619,6 +697,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
     isPaused,
     countdown,
     roundBanner,
+    isSmartFlashing,
     activeRound,
     difficulty,
     concludeRoundWithWinner,
@@ -638,18 +717,12 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       if (playerId === 2 && opponentType === 'ai') return;
 
       const round = activeRoundRef.current;
+      if (round.category === 'smart' && smartPhase === 'flash') return;
+
       const normalized = submittedVal.trim();
       if (!normalized) return;
 
-      if (normalized === round.targetValue) {
-        try {
-          soundEngine.playPunchImpact(0.85);
-        } catch {
-          // Ignore
-        }
-        const elapsed = Math.max(80, Math.round(performance.now() - roundStartAtRef.current));
-        concludeRoundWithWinner(playerId, elapsed);
-      } else {
+      const triggerWrongFeedback = () => {
         try {
           soundEngine.playWrongSound();
         } catch {
@@ -665,9 +738,17 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
         });
 
         if (playerId === 1) {
-          setPlayer1(updateWrong);
+          setPlayer1((prev) => {
+            const next = updateWrong(prev);
+            player1Ref.current = next;
+            return next;
+          });
         } else {
-          setPlayer2(updateWrong);
+          setPlayer2((prev) => {
+            const next = updateWrong(prev);
+            player2Ref.current = next;
+            return next;
+          });
         }
 
         if (wrongClearTimersRef.current[playerId]) {
@@ -683,9 +764,71 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
           if (playerId === 1) setPlayer1(resetToPlaying);
           else setPlayer2(resetToPlaying);
         }, 380);
+      };
+
+      // Smart Challenge — Number Round: tap individual 0-9 moving digits in exact target sequence
+      if (round.category === 'smart' && round.smartKind === 'number') {
+        const currentPlayer = playerId === 1 ? player1Ref.current : player2Ref.current;
+        const currentPrefix = currentPlayer.inputValue;
+        const expectedNextDigit = round.targetValue[currentPrefix.length];
+
+        if (normalized === expectedNextDigit) {
+          const nextPrefix = currentPrefix + normalized;
+
+          if (playerId === 1) {
+            const updatedP1 = { ...player1Ref.current, inputValue: nextPrefix };
+            player1Ref.current = updatedP1;
+            setPlayer1(updatedP1);
+          } else {
+            const updatedP2 = { ...player2Ref.current, inputValue: nextPrefix };
+            player2Ref.current = updatedP2;
+            setPlayer2(updatedP2);
+          }
+
+          setCorrectItemByPlayer((prev) => ({ ...prev, [playerId]: itemId }));
+          if (correctClearTimersRef.current[playerId]) {
+            window.clearTimeout(correctClearTimersRef.current[playerId]);
+          }
+          correctClearTimersRef.current[playerId] = window.setTimeout(() => {
+            setCorrectItemByPlayer((prev) => ({ ...prev, [playerId]: null }));
+          }, 260);
+
+          if (nextPrefix === round.targetValue) {
+            try {
+              soundEngine.playPunchImpact(0.85);
+            } catch {
+              // Ignore
+            }
+            const elapsed = Math.max(80, Math.round(performance.now() - roundStartAtRef.current));
+            concludeRoundWithWinner(playerId, elapsed);
+          } else {
+            try {
+              soundEngine.playTargetActivate();
+            } catch {
+              // Ignore
+            }
+          }
+          return;
+        }
+
+        triggerWrongFeedback();
+        return;
+      }
+
+      // Standard direct-tap exact match (Number Challenge, Image Challenge, Smart Shape rounds)
+      if (normalized === round.targetValue) {
+        try {
+          soundEngine.playPunchImpact(0.85);
+        } catch {
+          // Ignore
+        }
+        const elapsed = Math.max(80, Math.round(performance.now() - roundStartAtRef.current));
+        concludeRoundWithWinner(playerId, elapsed);
+      } else {
+        triggerWrongFeedback();
       }
     },
-    [concludeRoundWithWinner, countdown, isPaused, opponentType, view]
+    [concludeRoundWithWinner, countdown, isPaused, opponentType, smartPhase, view]
   );
 
   // Escape key toggles Pause during active play
@@ -743,12 +886,12 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
             }}
             className="font-display text-lg sm:text-xl font-bold tracking-[0.16em] text-white hover:text-[#FDE047] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span className="text-[#EAB308]">VISION</span>
+            <span className="text-[#EAB308]">DIGIT</span>
           </button>
 
           {/* Zone 2: Clean Single-Line Nav Links */}
           <nav
-            aria-label="Vision Navigation"
+            aria-label="Digit Navigation"
             className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300"
           >
             <button
@@ -926,6 +1069,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                           fill="#0A1730"
                           stroke="#EAB308"
                           strokeWidth="1.8"
+                          strokeDasharray={card.id === 'smart' ? '3 2.5' : undefined}
                         />
 
                         {card.id === 'number' && (
@@ -1000,45 +1144,64 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
 
                         {card.id === 'smart' && (
                           <>
-                            <circle cx="110" cy="70" r="9" fill="none" stroke="#FDE047" strokeWidth="1.5" />
-                            <circle cx="110" cy="70" r="3" fill="#FDE047" />
-                            {[0, 60, 120, 180, 240, 300].map((deg, idx) => {
-                              const rad = (deg * Math.PI) / 180;
-                              const cx = 110 + Math.cos(rad) * 46;
-                              const cy = 70 + Math.sin(rad) * 46;
-                              const isHi = idx === 1;
-                              return (
-                                <g key={deg}>
-                                  <line
-                                    x1="110"
-                                    y1="70"
-                                    x2={cx}
-                                    y2={cy}
-                                    stroke={isHi ? 'rgba(245,158,11,0.55)' : 'rgba(148,163,184,0.16)'}
-                                    strokeWidth="1"
-                                  />
-                                  <circle
-                                    cx={cx}
-                                    cy={cy}
-                                    r="9"
-                                    fill={isHi ? '#1D1910' : '#0C1A33'}
-                                    stroke={isHi ? '#F59E0B' : 'rgba(234,179,8,0.32)'}
-                                    strokeWidth={isHi ? '1.5' : '1'}
-                                  />
-                                  <text
-                                    x={cx}
-                                    y={cy + 3.5}
-                                    textAnchor="middle"
-                                    fill={isHi ? '#FDE047' : '#FFFFFF'}
-                                    fontSize="8.5"
-                                    fontWeight="700"
-                                    fontFamily="Outfit, sans-serif"
-                                  >
-                                    {idx + 1}
-                                  </text>
-                                </g>
-                              );
-                            })}
+                            {/* Flashed center target inside circular medallion */}
+                            <text
+                              x="110"
+                              y="76"
+                              textAnchor="middle"
+                              fill="#FDE047"
+                              fontSize="15.5"
+                              fontWeight="700"
+                              fontFamily="Outfit, sans-serif"
+                            >
+                              12
+                            </text>
+
+                            {/* Free-floating circular 0-9 digits inside the circle */}
+                            {[
+                              { x: 76, y: 34, v: '1', hi: true },
+                              { x: 152, y: 42, v: '2', hi: true },
+                              { x: 148, y: 102, v: '7', hi: false },
+                              { x: 64, y: 88, v: '4', hi: false },
+                            ].map((n, idx) => (
+                              <g key={idx}>
+                                <circle
+                                  cx={n.x}
+                                  cy={n.y}
+                                  r="10.5"
+                                  fill={n.hi ? '#1D1910' : '#0C1A33'}
+                                  stroke={n.hi ? '#F59E0B' : 'rgba(234,179,8,0.35)'}
+                                  strokeWidth={n.hi ? '1.5' : '1'}
+                                />
+                                <text
+                                  x={n.x}
+                                  y={n.y + 3.8}
+                                  textAnchor="middle"
+                                  fill={n.hi ? '#FDE047' : '#FFFFFF'}
+                                  fontSize="9.5"
+                                  fontWeight="700"
+                                  fontFamily="Outfit, sans-serif"
+                                >
+                                  {n.v}
+                                </text>
+                              </g>
+                            ))}
+
+                            {/* Circular geometric shape node inside the circle */}
+                            <circle
+                              cx="112"
+                              cy="116"
+                              r="10"
+                              fill="#0C1A33"
+                              stroke="rgba(234,179,8,0.42)"
+                              strokeWidth="1"
+                            />
+                            <polygon
+                              points="112,111 117,116 112,121 107,116"
+                              fill="none"
+                              stroke="#FDE047"
+                              strokeWidth="1.4"
+                            />
                           </>
                         )}
                       </svg>
@@ -1106,7 +1269,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
               <div>
                 <div className="text-xs font-medium text-[#F59E0B] mb-1">
-                  Match Configuration · Vision Arena
+                  Match Configuration · Digit Arena
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
                   {categoryTitle} Setup
@@ -1439,10 +1602,12 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                     <div className="text-[11px] font-medium text-slate-400">Timer</div>
                     <div
                       className={`font-mono-nums text-xl sm:text-2xl font-bold tabular-nums leading-tight ${
-                        isTimeLow ? 'text-[#F97316]' : 'text-white'
+                        isTimeLow && !isSmartFlashing ? 'text-[#F97316]' : 'text-white'
                       }`}
                     >
-                      {countdown !== null ? `${spec.roundTimeSec.toFixed(1)}s` : `${remainingSec.toFixed(1)}s`}
+                      {countdown !== null || isSmartFlashing
+                        ? `${spec.roundTimeSec.toFixed(1)}s`
+                        : `${remainingSec.toFixed(1)}s`}
                     </div>
                   </div>
                   <div className="h-8 w-px bg-slate-800" aria-hidden="true" />
@@ -1497,22 +1662,32 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                 </div>
               </div>
 
-              {/* Centered Single-Screen Interactive Circular Arena — Zero Keypad */}
+              {/* Centered Single-Screen Interactive Circular Arena — Unified Format */}
               <div className="flex-1 flex flex-col items-center justify-center gap-2.5">
                 <p className="text-xs sm:text-sm font-semibold text-[#FBBF24] text-center">
-                  {activeRound?.instruction || 'Find and tap the target directly on the circle'}
+                  {activeRound?.category === 'smart'
+                    ? isSmartFlashing
+                      ? activeRound.smartKind === 'number'
+                        ? 'Memorize the flashed number before it disappears'
+                        : 'Memorize the flashed shape before it disappears'
+                      : activeRound.instruction
+                    : activeRound?.instruction || 'Find and tap the target directly on the circle'}
                 </p>
+
                 <CircularArena
                   round={activeRound}
                   difficulty={difficulty}
                   isPaused={isPaused}
                   countdown={countdown}
+                  smartPhase={activeRound?.category === 'smart' ? smartPhase : 'active'}
+                  enteredSequence={player1.inputValue}
                   roundElapsedMs={roundElapsedMs}
                   roundTimeLimitSec={spec.roundTimeSec}
                   roundBanner={roundBanner}
                   sizeVariant="large"
                   playerAccent="gold"
                   wrongItemId={wrongItemByPlayer[1]}
+                  correctItemId={correctItemByPlayer[1]}
                   onDirectSelectValue={(val, itemId) => handleDirectTap(1, val, itemId)}
                 />
               </div>
@@ -1556,7 +1731,9 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                     <span className="capitalize">{difficulty}</span>
                     <span aria-hidden="true">·</span>
                     <span>
-                      {countdown !== null ? `${spec.roundTimeSec.toFixed(1)}s` : `${remainingSec.toFixed(1)}s left`}
+                      {countdown !== null || isSmartFlashing
+                        ? `${spec.roundTimeSec.toFixed(1)}s`
+                        : `${remainingSec.toFixed(1)}s left`}
                     </span>
                   </div>
                 </div>
@@ -1596,7 +1773,9 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                     {player1.name}: <strong className="text-white text-sm">{player1.score}</strong>
                   </span>
                   <span className="text-[#FBBF24] font-body font-medium hidden sm:inline">
-                    {activeRound?.instruction || 'First player to tap the target wins the round'}
+                    {activeRound?.category === 'smart' && isSmartFlashing
+                      ? 'Memorize the flashed target before it disappears'
+                      : activeRound?.instruction || 'First player to tap the target wins the round'}
                   </span>
                   <span className="font-semibold text-[#FBBF24]">
                     <strong className="text-white text-sm">{player2.score}</strong> : {player2.name}
@@ -1614,109 +1793,132 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                 </div>
               </div>
 
-              {/* Symmetric Dual Direct-Tap Arenas (Left Player vs Right Player) */}
-              <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 xl:gap-10 items-center">
-                {/* LEFT PLAYER ARENA */}
-                <section
-                  aria-label={`${player1.name} Arena`}
-                  className="flex flex-col items-center justify-center gap-3"
-                >
-                  <div className="w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border border-sky-400/35">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-full border-2 border-sky-400/70 bg-sky-950/50 text-sky-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
-                        {player1.initials}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-display text-sm font-semibold text-white truncate">
-                            {player1.name}
-                          </span>
-                          {p1Leading && (
-                            <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
-                              · Leader
+              {/* Competition Arena: Shared-Center Split Screen for Smart Challenge, Dual Circles for Number & Image */}
+              {category === 'smart' || activeRound?.category === 'smart' ? (
+                <SmartCompetitionArena
+                  round={activeRound}
+                  difficulty={difficulty}
+                  isPaused={isPaused}
+                  countdown={countdown}
+                  smartPhase={smartPhase}
+                  roundElapsedMs={roundElapsedMs}
+                  roundTimeLimitSec={spec.roundTimeSec}
+                  roundBanner={roundBanner}
+                  player1={player1}
+                  player2={player2}
+                  p1Acc={p1Acc}
+                  p2Acc={p2Acc}
+                  p1Leading={p1Leading}
+                  p2Leading={p2Leading}
+                  opponentType={opponentType}
+                  wrongItemByPlayer={wrongItemByPlayer}
+                  correctItemByPlayer={correctItemByPlayer}
+                  onDirectSelect={handleDirectTap}
+                />
+              ) : (
+                <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 xl:gap-10 items-center">
+                  {/* LEFT PLAYER ARENA */}
+                  <section
+                    aria-label={`${player1.name} Arena`}
+                    className="flex flex-col items-center justify-center gap-3 w-full"
+                  >
+                    <div className="w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border border-sky-400/35">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-full border-2 border-sky-400/70 bg-sky-950/50 text-sky-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
+                          {player1.initials}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-display text-sm font-semibold text-white truncate">
+                              {player1.name}
                             </span>
-                          )}
+                            {p1Leading && (
+                              <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
+                                · Leader
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
+                            Wins {player1.roundsWon} · Acc {p1Acc}%
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
-                          Wins {player1.roundsWon} · Acc {p1Acc}%
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="font-display text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
+                          {player1.score}
                         </div>
+                        <div className="text-[11px] text-sky-300 mt-0.5">Left Arena</div>
                       </div>
                     </div>
-                    <div className="text-right shrink-0">
-                      <div className="font-display text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
-                        {player1.score}
-                      </div>
-                      <div className="text-[11px] text-sky-300 mt-0.5">Left Arena</div>
-                    </div>
-                  </div>
 
-                  <CircularArena
-                    round={activeRound}
-                    difficulty={difficulty}
-                    isPaused={isPaused}
-                    countdown={countdown}
-                    roundElapsedMs={roundElapsedMs}
-                    roundTimeLimitSec={spec.roundTimeSec}
-                    roundBanner={roundBanner}
-                    sizeVariant="competition"
-                    playerAccent="sky"
-                    wrongItemId={wrongItemByPlayer[1]}
-                    onDirectSelectValue={(val, itemId) => handleDirectTap(1, val, itemId)}
-                  />
-                </section>
+                    <CircularArena
+                      round={activeRound}
+                      difficulty={difficulty}
+                      isPaused={isPaused}
+                      countdown={countdown}
+                      roundElapsedMs={roundElapsedMs}
+                      roundTimeLimitSec={spec.roundTimeSec}
+                      roundBanner={roundBanner}
+                      sizeVariant="competition"
+                      playerAccent="sky"
+                      wrongItemId={wrongItemByPlayer[1]}
+                      onDirectSelectValue={(val, itemId) => handleDirectTap(1, val, itemId)}
+                    />
+                  </section>
 
-                {/* RIGHT PLAYER ARENA */}
-                <section
-                  aria-label={`${player2.name} Arena`}
-                  className="flex flex-col items-center justify-center gap-3"
-                >
-                  <div className="w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border border-[#F59E0B]/35">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-full border-2 border-[#F59E0B]/70 bg-amber-950/40 text-amber-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
-                        {player2.initials}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-display text-sm font-semibold text-white truncate">
-                            {player2.name}
-                          </span>
-                          {p2Leading && (
-                            <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
-                              · Leader
+                  {/* RIGHT PLAYER ARENA */}
+                  <section
+                    aria-label={`${player2.name} Arena`}
+                    className="flex flex-col items-center justify-center gap-3 w-full"
+                  >
+                    <div className="w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border border-[#F59E0B]/35">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-full border-2 border-[#F59E0B]/70 bg-amber-950/40 text-amber-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
+                          {player2.initials}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-display text-sm font-semibold text-white truncate">
+                              {player2.name}
                             </span>
-                          )}
+                            {p2Leading && (
+                              <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
+                                · Leader
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
+                            Wins {player2.roundsWon} · Acc {p2Acc}%
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
-                          Wins {player2.roundsWon} · Acc {p2Acc}%
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="font-display text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
+                          {player2.score}
+                        </div>
+                        <div className="text-[11px] text-[#FBBF24] mt-0.5">
+                          {opponentType === 'ai' ? 'AI Rival' : 'Right Arena'}
                         </div>
                       </div>
                     </div>
-                    <div className="text-right shrink-0">
-                      <div className="font-display text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
-                        {player2.score}
-                      </div>
-                      <div className="text-[11px] text-[#FBBF24] mt-0.5">
-                        {opponentType === 'ai' ? 'AI Rival' : 'Right Arena'}
-                      </div>
-                    </div>
-                  </div>
 
-                  <CircularArena
-                    round={activeRound}
-                    difficulty={difficulty}
-                    isPaused={isPaused}
-                    countdown={countdown}
-                    roundElapsedMs={roundElapsedMs}
-                    roundTimeLimitSec={spec.roundTimeSec}
-                    roundBanner={roundBanner}
-                    sizeVariant="competition"
-                    playerAccent="amber"
-                    wrongItemId={wrongItemByPlayer[2]}
-                    interactionDisabled={opponentType === 'ai'}
-                    onDirectSelectValue={(val, itemId) => handleDirectTap(2, val, itemId)}
-                  />
-                </section>
-              </div>
+                    <CircularArena
+                      round={activeRound}
+                      difficulty={difficulty}
+                      isPaused={isPaused}
+                      countdown={countdown}
+                      roundElapsedMs={roundElapsedMs}
+                      roundTimeLimitSec={spec.roundTimeSec}
+                      roundBanner={roundBanner}
+                      sizeVariant="competition"
+                      playerAccent="amber"
+                      wrongItemId={wrongItemByPlayer[2]}
+                      interactionDisabled={opponentType === 'ai'}
+                      onDirectSelectValue={(val, itemId) => handleDirectTap(2, val, itemId)}
+                    />
+                  </section>
+                </div>
+              )}
             </div>
           );
         })()}

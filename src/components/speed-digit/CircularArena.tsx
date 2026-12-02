@@ -19,6 +19,12 @@ interface CircularArenaProps {
   onDirectSelectValue?: (value: string, itemId: string) => void;
   /** Temporarily highlights a wrongly tapped item in rose-red for crisp tactile feedback */
   wrongItemId?: string | null;
+  /** Temporarily highlights an intermediate correct digit tap in emerald */
+  correctItemId?: string | null;
+  /** Smart Challenge flash phase: 'flash' shows center target only, 'active' hides target and orbits items */
+  smartPhase?: 'flash' | 'active';
+  /** Smart Challenge number round progress (e.g. "1" entered out of "12") */
+  enteredSequence?: string;
   /** Disables interaction (e.g. for AI Rival side in Competition) */
   interactionDisabled?: boolean;
   /** Accent rim color for Competition left/right player identity */
@@ -37,6 +43,9 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
   roundBanner,
   onDirectSelectValue,
   wrongItemId = null,
+  correctItemId = null,
+  smartPhase = 'active',
+  enteredSequence = '',
   interactionDisabled = false,
   playerAccent = 'gold',
   sizeVariant = 'large',
@@ -129,17 +138,22 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
       window.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
     };
-  }, [round, difficulty, isPaused, countdown, roundBanner, reducedMotion, ringCount]);
+  }, [round, difficulty, isPaused, countdown, roundBanner, reducedMotion, ringCount, smartPhase]);
+
+  const isSmartMode = round?.category === 'smart';
+  const isSmartFlashing = isSmartMode && smartPhase === 'flash';
+  const isSmartShape = isSmartMode && round?.smartKind === 'shape';
+  const isSmartNumber = isSmartMode && round?.smartKind !== 'shape';
 
   const progressRatio = Math.max(
     0,
     Math.min(1, 1 - roundElapsedMs / (roundTimeLimitSec * 1000))
   );
   const ringCircumference = 2 * Math.PI * 46;
-  const strokeDashoffset = ringCircumference * (1 - progressRatio);
+  const strokeDashoffset = isSmartFlashing ? 0 : ringCircumference * (1 - progressRatio);
 
-  const isDualSignal = round?.category === 'smart' && round.smartModule === 'dual-signal';
-  const isOddSignal = round?.category === 'smart' && round.smartModule === 'odd-signal';
+  const isDualSignal = false;
+  const isOddSignal = false;
   const isImageMode = round?.category === 'image';
 
   const isLarge = sizeVariant === 'large';
@@ -254,7 +268,13 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
               cy="50"
               r="46"
               fill="none"
-              stroke={progressRatio < 0.25 ? '#F97316' : '#EAB308'}
+              stroke={
+                isSmartFlashing
+                  ? '#F59E0B'
+                  : progressRatio < 0.25
+                  ? '#F97316'
+                  : '#EAB308'
+              }
               strokeWidth="0.75"
               strokeLinecap="round"
               strokeDasharray={ringCircumference}
@@ -266,10 +286,11 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
         </svg>
 
         {/* Orbiting Targets (Direct Tap / Click Interaction) */}
-        {round && countdown === null && (
+        {round && countdown === null && !isSmartFlashing && (
           <div className="absolute inset-0">
             {round.items.map((item) => {
               const showReveal = Boolean(roundBanner) && item.isTarget;
+              const isStepCorrect = correctItemId === item.id;
               const isWrongTap = wrongItemId === item.id;
               const isClickable =
                 Boolean(onDirectSelectValue) && !interactionDisabled && !isPaused && !roundBanner;
@@ -304,14 +325,14 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
                       ? 'cursor-pointer hover:border-[#FACC15] hover:bg-[#172B4F] active:bg-[#1E3560]'
                       : 'cursor-default'
                   } ${
-                    showReveal
+                    showReveal || isStepCorrect
                       ? 'bg-[#112A22] border-2 border-emerald-400 text-emerald-200 shadow-[0_0_24px_rgba(16,185,129,0.6)] z-20'
                       : isWrongTap
                       ? 'bg-[#2B121B] border-2 border-rose-500 text-rose-200 shadow-[0_0_20px_rgba(244,63,94,0.55)] z-10'
                       : 'bg-[#0C1A33] border border-[#EAB308]/40 text-white shadow-[0_3px_14px_rgba(2,6,23,0.78)]'
                   }`}
                   aria-label={
-                    isImageMode || isOddSignal
+                    isImageMode || isOddSignal || isSmartShape
                       ? getSymbolById(item.value).label
                       : isDualSignal
                       ? `${getSymbolById(item.secondaryValue || '').label} ${item.value}`
@@ -328,7 +349,7 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
                         {item.value}
                       </span>
                     </div>
-                  ) : isImageMode || isOddSignal ? (
+                  ) : isImageMode || isOddSignal || isSmartShape ? (
                     <CognitiveSymbolIcon
                       symbolId={item.value}
                       className={
@@ -392,7 +413,11 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
             ) : round ? (
               <>
                 <span className="text-[11px] font-medium text-[#F59E0B] tracking-wide mb-1">
-                  {isDualSignal
+                  {isSmartMode
+                    ? isSmartFlashing
+                      ? 'Target'
+                      : 'Recall'
+                    : isDualSignal
                     ? 'Find Symbol'
                     : isOddSignal
                     ? 'Spot Unique'
@@ -401,11 +426,33 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
                     : 'Target'}
                 </span>
 
-                {targetHidden ? (
+                {isSmartMode && !isSmartFlashing ? (
+                  isSmartNumber && round.targetValue.length > 1 ? (
+                    <div className="flex items-center justify-center gap-2">
+                      {Array.from({ length: round.targetValue.length }).map((_, idx) => {
+                        const digit = enteredSequence[idx];
+                        return (
+                          <span
+                            key={idx}
+                            className={`font-display font-bold tabular-nums leading-none ${
+                              isLarge ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'
+                            } ${digit ? 'text-emerald-300' : 'text-slate-500'}`}
+                          >
+                            {digit ?? '·'}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <span className="font-display text-3xl font-bold text-slate-400 tracking-widest">
+                      ?
+                    </span>
+                  )
+                ) : !isSmartMode && targetHidden ? (
                   <span className="font-display text-2xl font-bold text-slate-400 tracking-widest">
                     ?
                   </span>
-                ) : isImageMode ? (
+                ) : isImageMode || isSmartShape ? (
                   <div className="flex flex-col items-center gap-1">
                     <CognitiveSymbolIcon
                       symbolId={round.targetValue}
