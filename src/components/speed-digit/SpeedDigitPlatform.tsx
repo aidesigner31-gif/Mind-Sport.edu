@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { soundEngine } from '../../utils/audio';
 import { CircularArena } from './CircularArena';
+import { SmartCompetitionArena } from './SmartCompetitionArena';
 import {
   DIFFICULTY_SPECS,
   SMART_MODULES,
@@ -2073,8 +2074,32 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                 </div>
               </div>
 
-              {/* Competition Arena: Symmetric Dual Circular Arenas across Number, Image & Smart Challenge */}
-              <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 xl:gap-10 items-center">
+              {/* Competition Arena: Shared Center Free-Motion Arena for Smart Challenge; Dual Circular Arenas for Number & Image */}
+              {category === 'smart' ? (
+                <SmartCompetitionArena
+                  round={activeRound}
+                  difficulty={difficulty}
+                  isPaused={isPaused}
+                  countdown={countdown}
+                  smartPhase={smartPhase}
+                  roundElapsedMs={roundElapsedMs}
+                  roundTimeLimitSec={spec.roundTimeSec}
+                  roundBanner={roundBanner}
+                  player1={player1}
+                  player2={player2}
+                  p1Acc={p1Acc}
+                  p2Acc={p2Acc}
+                  p1Leading={p1Leading}
+                  p2Leading={p2Leading}
+                  opponentType={opponentType}
+                  wrongItemByPlayer={wrongItemByPlayer}
+                  correctItemByPlayer={correctItemByPlayer}
+                  p1DoneTimeMs={roundSubmissions[1]}
+                  p2DoneTimeMs={roundSubmissions[2]}
+                  onDirectSelect={(pid, val, itemId) => handleDirectTap(pid, val, itemId)}
+                />
+              ) : (
+                <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 xl:gap-10 items-center">
                 {/* LEFT PLAYER ARENA */}
                 <section
                   aria-label={`${player1.name} Arena`}
@@ -2208,6 +2233,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                   />
                 </section>
               </div>
+              )}
             </div>
           );
         })()}
