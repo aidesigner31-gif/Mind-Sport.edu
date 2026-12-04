@@ -288,10 +288,12 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ theme, onBac
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="px-3.5 py-1.5 rounded-xl bg-pink-950/40 border border-pink-500/30 text-pink-300 font-bold text-xs uppercase">
-            Level {level} {isComplex ? '• Complex' : ''}
-          </div>
+        <div className="flex items-center gap-2 min-w-[80px] justify-end">
+          {!isPlaying && (
+            <div className="px-3.5 py-1.5 rounded-xl bg-pink-950/40 border border-pink-500/30 text-pink-300 font-bold text-xs uppercase">
+              Level {level} {isComplex ? '• Complex' : ''}
+            </div>
+          )}
         </div>
       </header>
 
@@ -389,28 +391,9 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ theme, onBac
           onMenu={onBackToMenu}
         />
       ) : (
-        /* Active 3D Machine Arena Screen: Focused solely on interactive device */
-        <div className="relative z-10 w-full max-w-5xl flex-1 flex flex-col gap-2.5 items-center justify-center my-auto py-1">
-          {/* Streamlined Minimal In-Game Top Bar */}
-          <div className="w-full flex items-center justify-between px-4 py-2 rounded-2xl bg-slate-950/70 border border-white/10 text-xs font-bold">
-            <div className="flex items-center gap-2 text-cyan-300">
-              <span className="text-slate-400 text-[10px] uppercase">Round:</span>
-              <span className="font-mono text-white text-sm">{currentQIndex + 1} / {questions.length}</span>
-            </div>
-
-            <div className="flex items-center gap-2 text-amber-300 font-mono text-sm">
-              <span className="text-slate-400 text-[10px] uppercase font-sans">Time:</span>
-              <span>{formatMMSS(elapsedTime)}</span>
-            </div>
-
-            <div className="flex items-center gap-2 text-emerald-400">
-              <span className="text-slate-400 text-[10px] uppercase">Score:</span>
-              <span className="font-mono text-white text-sm">{score} PTS</span>
-            </div>
-          </div>
-
-          {/* Center 3D Smart Boxing Machine - Maximized Space */}
-          <div className="w-full flex-1 h-[520px] sm:h-[600px] md:h-[680px] max-h-[82vh] rounded-2xl overflow-hidden border border-cyan-500/20">
+        /* Active 3D Machine Arena Screen: Focused purely on the number & machine with zero extra stats */
+        <div className="relative z-10 w-full max-w-5xl flex-1 flex flex-col items-center justify-center my-auto py-1">
+          <div className="w-full flex-1 h-[540px] sm:h-[620px] md:h-[700px] max-h-[86vh] rounded-2xl overflow-hidden border border-cyan-500/20">
             <ThreeBoxingMachine
               theme={theme}
               activeToken={activeToken}
@@ -424,7 +407,6 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ theme, onBac
               onSubmitAnswer={handleSubmitAnswer}
               flashStatus={flashStatus}
               interactive={!isShowingSequence}
-              labelTitle={questions[currentQIndex]?.displayTitle || 'Mind Sport'}
             />
           </div>
         </div>

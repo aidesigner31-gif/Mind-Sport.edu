@@ -106,16 +106,6 @@ export default function App() {
       <div className="fixed bottom-0 left-0 w-28 h-28 border-b-[20px] border-l-[20px] border-pink-500/10 pointer-events-none z-0 hidden sm:block" />
       <div className="fixed bottom-0 right-0 w-28 h-28 border-b-[20px] border-r-[20px] border-purple-500/10 pointer-events-none z-0 hidden sm:block" />
 
-      {/* Side Hardware Labels */}
-      <div className="hidden xl:flex fixed right-4 top-1/2 -translate-y-1/2 flex-col gap-32 pointer-events-none z-10 select-none">
-        <div className="[writing-mode:vertical-rl] text-[10px] font-bold uppercase tracking-[0.5em] text-pink-400/30">
-          SPEEDDIGITS MENTAL ARITHMETIC
-        </div>
-        <div className="[writing-mode:vertical-rl] text-[10px] font-bold uppercase tracking-[0.5em] text-purple-400/30">
-          SYSTEM ACTIVE
-        </div>
-      </div>
-
       <div className="relative z-10 w-full flex-1 flex flex-col">
         {currentMode === 'main-menu' && (
           <MainMenu

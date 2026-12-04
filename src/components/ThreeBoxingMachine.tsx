@@ -460,20 +460,6 @@ export const ThreeBoxingMachine: React.FC<ThreeBoxingMachineProps> = ({
 
   return (
     <div className="relative w-full h-full min-h-[360px] bg-slate-950 rounded-2xl overflow-hidden shadow-2xl border border-slate-800 flex flex-col items-center justify-center select-none">
-      {/* Top Floating Machine Status Overlay */}
-      <div className="absolute top-4 left-6 right-6 z-10 flex items-center justify-between pointer-events-none">
-        <div className="flex items-center gap-3 bg-slate-900/80 backdrop-blur-md px-4 py-2 rounded-xl border border-cyan-500/30">
-          <div className="w-3 h-3 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_12px_#00f0ff]" />
-          <span className="text-xs font-bold tracking-widest text-cyan-300 uppercase">{labelTitle}</span>
-        </div>
-
-        {comboCount > 1 && (
-          <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black px-4 py-1.5 rounded-full text-sm uppercase tracking-wider shadow-[0_0_20px_rgba(245,158,11,0.6)] animate-bounce">
-            🔥 {comboCount}x COMBO MULTIPLIER!
-          </div>
-        )}
-      </div>
-
       {/* Center 3D WebGL Canvas or 2D Radial Fallback */}
       {webglFailed ? (
         <div className="relative w-full h-full min-h-[360px] flex items-center justify-center p-4">
@@ -572,14 +558,9 @@ export const ThreeBoxingMachine: React.FC<ThreeBoxingMachineProps> = ({
 
           return (
             <div className="flex flex-col items-center">
-              {/* Header Label with compact height matching Mind Sport */}
-              <div className="text-[8px] sm:text-[9px] uppercase tracking-[0.18em] text-cyan-400 font-black mb-1 drop-shadow-[0_0_6px_#00f0ff] h-3 flex items-center justify-center whitespace-nowrap">
-                {headerTitle}
-              </div>
-
-              {/* Exact Fixed Shape & Compact Size Mind Sport Rectangle Screen */}
+              {/* Compact Center Display: shows ONLY the flashed number or player's typed answer */}
               <div
-                className={`relative w-[78px] sm:w-[92px] h-[34px] sm:h-[40px] rounded-lg bg-slate-950/95 border-[1.5px] ${boxBorder} backdrop-blur-2xl font-black text-lg sm:text-2xl tracking-tight flex items-center justify-center select-none transition-colors duration-150`}
+                className={`relative w-[84px] sm:w-[98px] h-[38px] sm:h-[44px] rounded-lg bg-slate-950/95 border-[1.5px] ${boxBorder} backdrop-blur-2xl font-black text-xl sm:text-3xl tracking-tight flex items-center justify-center select-none transition-colors duration-150`}
               >
                 {displayedValue ? (
                   <span className="truncate px-1 drop-shadow-[0_0_8px_currentColor]">
@@ -604,9 +585,9 @@ export const ThreeBoxingMachine: React.FC<ThreeBoxingMachineProps> = ({
                 )}
               </div>
 
-              {/* Quick HUD SUBMIT action control below the fixed rectangle */}
+              {/* Quick HUD SUBMIT action control below the display during answer phase */}
               {interactive && !isSubmitted && onSubmitAnswer && !activeToken && (
-                <div className="flex items-center justify-center mt-1 pointer-events-auto h-5">
+                <div className="flex items-center justify-center mt-1.5 pointer-events-auto h-5">
                   <button
                     type="button"
                     disabled={!userInputDigits}
@@ -626,9 +607,9 @@ export const ThreeBoxingMachine: React.FC<ThreeBoxingMachineProps> = ({
           );
         })()}
 
-        {/* Circular Countdown Ring Gauge with exact matching width */}
-        {timeMax > 0 && (
-          <div className="mt-1 w-[78px] sm:w-[92px] bg-slate-950/90 h-1 rounded-full overflow-hidden border border-slate-700/80 shadow-inner">
+        {/* Subtle Answer Timer Bar (shown only while answering, never while flashing numbers) */}
+        {timeMax > 0 && interactive && !activeToken && !isSubmitted && (
+          <div className="mt-1.5 w-[84px] sm:w-[98px] bg-slate-950/90 h-1 rounded-full overflow-hidden border border-slate-700/80 shadow-inner">
             <div
               className={`h-full transition-all duration-300 ${
                 timeRemaining / timeMax < 0.3 ? 'bg-rose-500 shadow-[0_0_8px_#f43f5e]' : 'bg-cyan-400 shadow-[0_0_8px_#22d3ee]'

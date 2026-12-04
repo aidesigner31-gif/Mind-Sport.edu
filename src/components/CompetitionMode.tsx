@@ -937,170 +937,47 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
             3. MATCH RESULTS & TROPHY CELEBRATION (معايير فك التعادل وجوائز الكأس والميدالية)
            ======================================================== */
         <div className="relative z-10 w-full flex-1 flex flex-col justify-between max-w-7xl mx-auto py-2">
-          {/* Top Decision Header Banner */}
-          <div className="w-full mb-3 sm:mb-4 p-3.5 sm:p-4 rounded-3xl bg-slate-950/80 backdrop-blur-xl border border-amber-400/40 shadow-[0_0_35px_rgba(245,158,11,0.2)]">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-right">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-amber-500 to-amber-300 text-slate-950 flex items-center justify-center shadow-[0_0_20px_rgba(245,158,11,0.5)]">
-                  <Trophy className="w-6 h-6 fill-slate-950" />
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold text-amber-400 uppercase tracking-widest block">
-                    النتيجة الرسمية لبطولة الحساب الذهني
-                  </span>
-                  <h3 className="text-lg sm:text-2xl font-black text-white">
-                    {p1Wins
-                      ? `🏆 بطل المسابقة: ${p1Name}`
-                      : p2Wins
-                      ? `🏆 بطل المسابقة: ${p2Name}`
-                      : '⚔️ تعادل بطولي مشترك بين المتسابقين'}
-                  </h3>
-                </div>
-              </div>
-
-              {/* Criterion Decider Badge */}
-              <div className="flex items-center gap-2">
-                {isSpeedTiebreaker ? (
-                  <div className="px-3.5 py-1.5 rounded-2xl bg-amber-400 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_0_20px_rgba(245,158,11,0.5)] animate-pulse">
-                    <Zap className="w-4 h-4 fill-slate-950" />
-                    <span>حسم الفوز بالسرعة الفائقة ⚡ (تعادل في النقاط وفارق سرعة {timeDiff.toFixed(2)} ثانية)</span>
-                  </div>
-                ) : !isTie ? (
-                  <div className="px-3.5 py-1.5 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    <span>حسم الفوز بأعلى مجموع درجات (فارق {scoreDiff} نقطة)</span>
-                  </div>
-                ) : (
-                  <div className="px-3.5 py-1.5 rounded-2xl bg-purple-500/20 border border-purple-400/50 text-purple-300 font-bold text-xs">
-                    تعادل متطابق في النقاط والسرعة
-                  </div>
-                )}
-              </div>
-            </div>
+          {/* Clean Winner Header */}
+          <div className="w-full mb-5 flex items-center justify-center gap-2.5 text-center">
+            <Trophy className="w-7 h-7 text-amber-400 fill-amber-400" />
+            <h3 className="text-2xl sm:text-3xl font-black text-white">
+              {p1Wins ? `الفائز: ${p1Name}` : p2Wins ? `الفائز: ${p2Name}` : 'تعادل'}
+            </h3>
           </div>
 
-          {/* Side-by-Side Winner Stage (Trophy on Winner's Half, Medal on Runner-up) */}
-          <div className="relative w-full flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch my-auto">
+          {/* Two Clean Side-by-Side Result Cards: ONLY Percentage & Speed */}
+          <div className="relative w-full max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch my-auto">
             {/* LEFT PLAYER RESULTS CARD */}
             <div
-              className={`relative rounded-3xl p-5 sm:p-7 flex flex-col items-center justify-between text-center transition-all backdrop-blur-xl border ${
+              className={`relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center gap-4 text-center backdrop-blur-xl border-2 ${
                 p1Wins
-                  ? 'bg-gradient-to-b from-cyan-950/90 via-slate-900/95 to-slate-950 border-amber-400 shadow-[0_0_60px_rgba(245,158,11,0.35)] scale-[1.01]'
-                  : 'bg-slate-950/70 border-white/10 opacity-90'
+                  ? 'bg-cyan-950/45 border-amber-400 shadow-[0_0_45px_rgba(245,158,11,0.3)]'
+                  : 'bg-slate-950/75 border-white/10 opacity-85'
               }`}
             >
-              {/* Winner or Runner-up Top Pill */}
-              {p1Wins ? (
-                <div className="absolute -top-4 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-xs uppercase tracking-widest shadow-[0_0_25px_rgba(245,158,11,0.6)] flex items-center gap-1.5 animate-bounce">
-                  <Trophy className="w-4 h-4 fill-slate-950" />
-                  <span>{isSpeedTiebreaker ? 'بطل المسابقة بحسم السرعة ⚡' : 'بطل المسابقة • المركز الأول 🏆'}</span>
-                </div>
-              ) : (
-                <div className="absolute -top-4 px-3.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-600 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow">
-                  <Medal className="w-3.5 h-3.5 text-slate-300" />
-                  <span>المركز الثاني • RUNNER UP 🥈</span>
-                </div>
-              )}
-
-              {/* Contestant Header */}
-              <div className="mt-2">
-                <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-widest block mb-0.5">
-                  المتسابق الأول
-                </span>
-                <h3 className="text-xl sm:text-2xl font-black text-white">{p1Name}</h3>
-              </div>
-
-              {/* Award Trophy (for Winner) OR Award Medal (for Runner-Up) */}
-              <div className="my-4 flex flex-col items-center justify-center">
+              <div className="flex items-center gap-2">
                 {p1Wins ? (
-                  /* The Golden Trophy Award */
-                  <div className="relative group">
-                    <div className="absolute inset-0 bg-amber-400/25 blur-3xl rounded-full animate-pulse" />
-                    <div className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-b from-amber-300 via-amber-400 to-amber-600 p-1 flex items-center justify-center shadow-[0_0_50px_rgba(245,158,11,0.6)]">
-                      <div className="w-full h-full rounded-full bg-slate-950 flex flex-col items-center justify-center">
-                        <Trophy className="w-20 h-20 sm:w-24 sm:h-24 text-amber-300 drop-shadow-[0_0_20px_rgba(245,158,11,0.8)] animate-pulse" />
-                        <span className="text-[11px] font-black text-amber-400 uppercase tracking-widest mt-1">
-                          الكأس الذهبي
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                  <Trophy className="w-6 h-6 text-amber-400 fill-amber-400" />
                 ) : (
-                  /* The Silver Medal Award */
-                  <div className="relative group">
-                    <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-gradient-to-b from-slate-300 via-slate-400 to-slate-600 p-1 flex items-center justify-center shadow-[0_0_30px_rgba(203,213,225,0.25)]">
-                      <div className="w-full h-full rounded-full bg-slate-950 flex flex-col items-center justify-center">
-                        <Medal className="w-16 h-16 sm:w-18 sm:h-18 text-slate-300 drop-shadow-[0_0_15px_rgba(203,213,225,0.4)]" />
-                        <span className="text-[11px] font-black text-slate-300 uppercase tracking-widest mt-1">
-                          الميدالية الفضية
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                  <Medal className="w-5 h-5 text-slate-300" />
                 )}
-
-                {/* Sub-banner Explaining the Award */}
-                <div className="mt-3">
-                  {p1Wins && isSpeedTiebreaker ? (
-                    <div className="px-3 py-1.5 rounded-xl bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-bold flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 text-amber-400" />
-                      <span>مُنح الكأس الذهبي تلقائياً لحسم التعادل بالسرعة الأسرع!</span>
-                    </div>
-                  ) : p1Wins ? (
-                    <div className="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>مُنح الكأس الذهبي لتحقيق أعلى مجموع نقاط</span>
-                    </div>
-                  ) : isSpeedTiebreaker ? (
-                    <div className="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-medium">
-                      أداء متميز! تعادل في النقاط وحل وصيفاً بفارق سرعة ({timeDiff.toFixed(2)}s)
-                    </div>
-                  ) : (
-                    <div className="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-medium">
-                      مُنحت الميدالية التكريمية تقديراً للأداء البطولي
-                    </div>
-                  )}
-                </div>
+                <h3 className="text-xl sm:text-2xl font-black text-cyan-300">{p1Name}</h3>
               </div>
 
-              {/* Stats Breakdown including Speed/Time */}
-              <div className="w-full space-y-2 bg-slate-900/85 rounded-2xl p-4 border border-white/10 text-right">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400">مجموع النقاط (المعيار 1):</span>
-                  <span className="text-xl font-black text-cyan-300 font-mono">{p1Score} PTS</span>
-                </div>
-                <div className="flex justify-between items-center text-xs border-t border-white/5 pt-1.5">
-                  <span className="text-slate-400 flex items-center gap-1">
-                    <Timer className="w-3.5 h-3.5 text-amber-400" />
-                    <span>إجمالي وقت الإجابة (السرعة):</span>
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {p1TotalTime < p2TotalTime && (
-                      <span className="px-1.5 py-0.2 rounded bg-amber-400/20 text-amber-300 text-[10px] font-black border border-amber-400/30">
-                        ⚡ الأسرع
-                      </span>
-                    )}
-                    <span className="text-sm font-black text-white font-mono">{p1TotalTime.toFixed(2)} ثانية</span>
-                  </div>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400">متوسط سرعة الحل:</span>
-                  <span className="text-xs font-bold text-slate-300 font-mono">
-                    {totalRounds > 0 ? (p1TotalTime / totalRounds).toFixed(2) : 0} ثانية / سؤال
-                  </span>
-                </div>
-                <div className="flex justify-between items-center text-xs border-t border-white/5 pt-1.5">
-                  <span className="text-slate-400">الإجابات الصحيحة:</span>
-                  <span className="text-sm font-bold text-emerald-400">{p1CorrectCount} / {totalRounds}</span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400">الإجابات الخاطئة:</span>
-                  <span className="text-sm font-bold text-rose-400">{p1WrongCount}</span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400">معدل الدقة:</span>
-                  <span className="text-sm font-bold text-amber-300">
-                    {totalRounds > 0 ? Math.round((p1CorrectCount / totalRounds) * 100) : 0}%
+              <div
+                className={`w-40 h-40 sm:w-44 sm:h-44 rounded-full border-4 flex flex-col items-center justify-center ${
+                  p1Wins
+                    ? 'border-amber-400 bg-slate-950 shadow-[0_0_35px_rgba(245,158,11,0.35)]'
+                    : 'border-cyan-500/40 bg-slate-950'
+                }`}
+              >
+                <span className="text-4xl sm:text-5xl font-black text-white leading-none">
+                  {totalRounds > 0 ? Math.round((p1CorrectCount / totalRounds) * 100) : 0}%
+                </span>
+                <div className="mt-3 flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-slate-900 border border-amber-400/35 text-amber-300">
+                  <span className="text-xs font-bold text-slate-300">السرعة</span>
+                  <span className="text-xs sm:text-sm font-black font-mono">
+                    {p1TotalTime.toFixed(1)}s
                   </span>
                 </div>
               </div>
@@ -1108,124 +985,35 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
 
             {/* RIGHT PLAYER RESULTS CARD */}
             <div
-              className={`relative rounded-3xl p-5 sm:p-7 flex flex-col items-center justify-between text-center transition-all backdrop-blur-xl border ${
+              className={`relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center gap-4 text-center backdrop-blur-xl border-2 ${
                 p2Wins
-                  ? 'bg-gradient-to-b from-purple-950/90 via-slate-900/95 to-slate-950 border-amber-400 shadow-[0_0_60px_rgba(245,158,11,0.35)] scale-[1.01]'
-                  : 'bg-slate-950/70 border-white/10 opacity-90'
+                  ? 'bg-purple-950/45 border-amber-400 shadow-[0_0_45px_rgba(245,158,11,0.3)]'
+                  : 'bg-slate-950/75 border-white/10 opacity-85'
               }`}
             >
-              {/* Winner or Runner-up Top Pill */}
-              {p2Wins ? (
-                <div className="absolute -top-4 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black text-xs uppercase tracking-widest shadow-[0_0_25px_rgba(245,158,11,0.6)] flex items-center gap-1.5 animate-bounce">
-                  <Trophy className="w-4 h-4 fill-slate-950" />
-                  <span>{isSpeedTiebreaker ? 'بطل المسابقة بحسم السرعة ⚡' : 'بطل المسابقة • المركز الأول 🏆'}</span>
-                </div>
-              ) : (
-                <div className="absolute -top-4 px-3.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-600 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow">
-                  <Medal className="w-3.5 h-3.5 text-slate-300" />
-                  <span>المركز الثاني • RUNNER UP 🥈</span>
-                </div>
-              )}
-
-              {/* Contestant Header */}
-              <div className="mt-2">
-                <span className="text-[11px] font-bold text-purple-400 uppercase tracking-widest block mb-0.5">
-                  {playMode === 'vs-bot' ? 'المنافس الآلي' : 'المتسابق الثاني'}
-                </span>
-                <h3 className="text-xl sm:text-2xl font-black text-white">{p2Name}</h3>
-              </div>
-
-              {/* Award Trophy (for Winner) OR Award Medal (for Runner-Up) */}
-              <div className="my-4 flex flex-col items-center justify-center">
+              <div className="flex items-center gap-2">
                 {p2Wins ? (
-                  /* The Golden Trophy Award */
-                  <div className="relative group">
-                    <div className="absolute inset-0 bg-amber-400/25 blur-3xl rounded-full animate-pulse" />
-                    <div className="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-b from-amber-300 via-amber-400 to-amber-600 p-1 flex items-center justify-center shadow-[0_0_50px_rgba(245,158,11,0.6)]">
-                      <div className="w-full h-full rounded-full bg-slate-950 flex flex-col items-center justify-center">
-                        <Trophy className="w-20 h-20 sm:w-24 sm:h-24 text-amber-300 drop-shadow-[0_0_20px_rgba(245,158,11,0.8)] animate-pulse" />
-                        <span className="text-[11px] font-black text-amber-400 uppercase tracking-widest mt-1">
-                          الكأس الذهبي
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                  <Trophy className="w-6 h-6 text-amber-400 fill-amber-400" />
                 ) : (
-                  /* The Silver Medal Award */
-                  <div className="relative group">
-                    <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-gradient-to-b from-slate-300 via-slate-400 to-slate-600 p-1 flex items-center justify-center shadow-[0_0_30px_rgba(203,213,225,0.25)]">
-                      <div className="w-full h-full rounded-full bg-slate-950 flex flex-col items-center justify-center">
-                        <Medal className="w-16 h-16 sm:w-18 sm:h-18 text-slate-300 drop-shadow-[0_0_15px_rgba(203,213,225,0.4)]" />
-                        <span className="text-[11px] font-black text-slate-300 uppercase tracking-widest mt-1">
-                          الميدالية الفضية
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                  <Medal className="w-5 h-5 text-slate-300" />
                 )}
-
-                {/* Sub-banner Explaining the Award */}
-                <div className="mt-3">
-                  {p2Wins && isSpeedTiebreaker ? (
-                    <div className="px-3 py-1.5 rounded-xl bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-bold flex items-center gap-1.5">
-                      <Zap className="w-3.5 h-3.5 text-amber-400" />
-                      <span>مُنح الكأس الذهبي تلقائياً لحسم التعادل بالسرعة الأسرع!</span>
-                    </div>
-                  ) : p2Wins ? (
-                    <div className="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>مُنح الكأس الذهبي لتحقيق أعلى مجموع نقاط</span>
-                    </div>
-                  ) : isSpeedTiebreaker ? (
-                    <div className="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-medium">
-                      أداء متميز! تعادل في النقاط وحل وصيفاً بفارق سرعة ({timeDiff.toFixed(2)}s)
-                    </div>
-                  ) : (
-                    <div className="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-medium">
-                      مُنحت الميدالية التكريمية تقديراً للأداء البطولي
-                    </div>
-                  )}
-                </div>
+                <h3 className="text-xl sm:text-2xl font-black text-purple-300">{p2Name}</h3>
               </div>
 
-              {/* Stats Breakdown including Speed/Time */}
-              <div className="w-full space-y-2 bg-slate-900/85 rounded-2xl p-4 border border-white/10 text-right">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400">مجموع النقاط (المعيار 1):</span>
-                  <span className="text-xl font-black text-purple-300 font-mono">{p2Score} PTS</span>
-                </div>
-                <div className="flex justify-between items-center text-xs border-t border-white/5 pt-1.5">
-                  <span className="text-slate-400 flex items-center gap-1">
-                    <Timer className="w-3.5 h-3.5 text-amber-400" />
-                    <span>إجمالي وقت الإجابة (السرعة):</span>
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {p2TotalTime < p1TotalTime && (
-                      <span className="px-1.5 py-0.2 rounded bg-amber-400/20 text-amber-300 text-[10px] font-black border border-amber-400/30">
-                        ⚡ الأسرع
-                      </span>
-                    )}
-                    <span className="text-sm font-black text-white font-mono">{p2TotalTime.toFixed(2)} ثانية</span>
-                  </div>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400">متوسط سرعة الحل:</span>
-                  <span className="text-xs font-bold text-slate-300 font-mono">
-                    {totalRounds > 0 ? (p2TotalTime / totalRounds).toFixed(2) : 0} ثانية / سؤال
-                  </span>
-                </div>
-                <div className="flex justify-between items-center text-xs border-t border-white/5 pt-1.5">
-                  <span className="text-slate-400">الإجابات الصحيحة:</span>
-                  <span className="text-sm font-bold text-emerald-400">{p2CorrectCount} / {totalRounds}</span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400">الإجابات الخاطئة:</span>
-                  <span className="text-sm font-bold text-rose-400">{p2WrongCount}</span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-400">معدل الدقة:</span>
-                  <span className="text-sm font-bold text-amber-300">
-                    {totalRounds > 0 ? Math.round((p2CorrectCount / totalRounds) * 100) : 0}%
+              <div
+                className={`w-40 h-40 sm:w-44 sm:h-44 rounded-full border-4 flex flex-col items-center justify-center ${
+                  p2Wins
+                    ? 'border-amber-400 bg-slate-950 shadow-[0_0_35px_rgba(245,158,11,0.35)]'
+                    : 'border-purple-500/40 bg-slate-950'
+                }`}
+              >
+                <span className="text-4xl sm:text-5xl font-black text-white leading-none">
+                  {totalRounds > 0 ? Math.round((p2CorrectCount / totalRounds) * 100) : 0}%
+                </span>
+                <div className="mt-3 flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-slate-900 border border-amber-400/35 text-amber-300">
+                  <span className="text-xs font-bold text-slate-300">السرعة</span>
+                  <span className="text-xs sm:text-sm font-black font-mono">
+                    {p2TotalTime.toFixed(1)}s
                   </span>
                 </div>
               </div>
@@ -1233,62 +1021,30 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
           </div>
 
           {/* Action Buttons */}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
             <button
               onClick={startChampionship}
-              className="px-6 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm uppercase tracking-wider flex items-center gap-2 shadow-[0_0_25px_rgba(245,158,11,0.4)] transition-all cursor-pointer active:scale-95"
+              className="px-6 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm flex items-center gap-2 shadow-[0_0_25px_rgba(245,158,11,0.4)] transition-all cursor-pointer active:scale-95"
             >
               <RotateCcw className="w-4 h-4 fill-slate-950" />
-              <span>جولة جديدة / Rematch</span>
+              <span>إعادة اللعب</span>
             </button>
 
             <button
               onClick={onBackToMenu}
               className="px-6 py-3.5 rounded-2xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-bold text-sm transition-all cursor-pointer active:scale-95"
             >
-              العودة للقائمة الرئيسية
+              القائمة الرئيسية
             </button>
           </div>
         </div>
       ) : (
         /* ========================================================
-            2. THE ACTIVE COMPETITION ARENA (THE VIDEO WHITEBOARD!)
+            2. THE ACTIVE COMPETITION ARENA — CLEAN & DISTRACTION-FREE
            ======================================================== */
         <div className="relative z-10 w-full flex-1 flex flex-col justify-between my-auto py-1">
-          {/* Central Match HUD Info */}
-          <div className="w-full bg-slate-950/80 backdrop-blur-md border border-white/10 px-4 py-2 rounded-2xl flex items-center justify-between text-xs mb-2 shadow">
-            <div className="flex items-center gap-2 text-cyan-300">
-              <span className="text-slate-400 font-bold uppercase text-[10px]">الجولة:</span>
-              <span className="font-mono font-black text-sm text-white">
-                {currentRound + 1} / {questions.length}
-              </span>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                isComplex ? 'bg-purple-500/20 text-purple-300 border-purple-400/40' : 'bg-cyan-500/20 text-cyan-300 border-cyan-400/40'
-              }`}>
-                مستوى {selectedLevel} {isComplex ? '• متقدم' : '• سهل'}
-              </span>
-              {questions[currentRound]?.displayTitle && (
-                <span className="text-[10px] text-slate-400 hidden md:inline">
-                  ({questions[currentRound].displayTitle})
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 font-mono text-amber-300 bg-amber-500/10 border border-amber-500/20 px-3 py-1 rounded-xl">
-              <Timer className="w-3.5 h-3.5 text-amber-400" />
-              <span>الوقت المستغرق: {formatMMSS(totalElapsedTime)}</span>
-            </div>
-
-            <div className="flex items-center gap-2 text-purple-300 font-bold text-[10px]">
-              <span className="text-slate-400 uppercase">السرعة الموحدة:</span>
-              <span className="text-white font-mono bg-purple-500/20 px-2 py-0.5 rounded border border-purple-400/30">
-                {speedInfo.displayNameAr} ({flashMs}ms)
-              </span>
-            </div>
-          </div>
-
           {/* THE WHITEBOARD COMPETITION SURFACE (Splits in 2 with Central Question Cell) */}
-          <div className="relative w-full flex-1 min-h-[460px] sm:min-h-[500px] md:min-h-[540px] rounded-3xl bg-gradient-to-b from-[#0b1022] via-[#090d1c] to-[#060914] border-2 border-slate-700/60 shadow-[0_0_50px_rgba(0,0,0,0.7)] overflow-hidden flex flex-col">
+          <div className="relative w-full flex-1 min-h-[480px] sm:min-h-[520px] md:min-h-[560px] rounded-3xl bg-gradient-to-b from-[#0b1022] via-[#090d1c] to-[#060914] border-2 border-slate-700/60 shadow-[0_0_50px_rgba(0,0,0,0.7)] overflow-hidden flex flex-col">
             {/* Whiteboard Perimeter Frame (like the red marker frame in the video) */}
             <div className="absolute inset-0 border-4 border-rose-500/20 rounded-3xl pointer-events-none z-10" />
 
@@ -1319,37 +1075,23 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
                   {/* Flashing content - completely blank during the gap between numbers */}
                   {isShowingSeq ? (
                     activeToken ? (
-                      <div className="flex flex-col items-center justify-center">
-                        <span className="text-[10px] sm:text-xs font-bold text-amber-400 uppercase tracking-widest mb-0.5 sm:mb-1">
-                          انتبه للرقم!
-                        </span>
-                        <span className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black font-mono tracking-tight text-white drop-shadow-[0_0_30px_rgba(245,158,11,1)]">
-                          {activeToken.value.startsWith('-')
-                            ? activeToken.value
-                            : `+${activeToken.value}`}
-                        </span>
-                      </div>
+                      <span className="text-5xl sm:text-6xl md:text-7xl font-black font-mono tracking-tight text-white drop-shadow-[0_0_30px_rgba(245,158,11,1)]">
+                        {activeToken.value.startsWith('-')
+                          ? activeToken.value
+                          : `+${activeToken.value}`}
+                      </span>
                     ) : null
                   ) : roundRevealed ? (
-                    <div className="flex flex-col items-center justify-center animate-bounce">
-                      <span className="text-[9px] sm:text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-0.5 sm:mb-1">
-                        الإجابة الصحيحة
-                      </span>
-                      <span className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black font-mono text-emerald-300 drop-shadow-[0_0_30px_rgba(16,185,129,1)]">
-                        = {questions[currentRound]?.answer}
-                      </span>
-                    </div>
+                    <span className="text-4xl sm:text-5xl md:text-6xl font-black font-mono text-emerald-300 drop-shadow-[0_0_30px_rgba(16,185,129,1)]">
+                      = {questions[currentRound]?.answer}
+                    </span>
                   ) : (
-                    /* Answer Phase / Countdown */
+                    /* Clean Answer Phase Indicator */
                     <div className="flex flex-col items-center justify-center text-center">
-                      <span className="text-[9px] sm:text-[10px] font-bold text-cyan-400 uppercase tracking-widest mb-0.5 sm:mb-1 flex items-center gap-1">
-                        <Zap className="w-3 h-3 text-amber-400 animate-spin" />
-                        احسب وأجب!
+                      <span className="text-3xl sm:text-4xl font-black font-mono text-white">
+                        ?
                       </span>
-                      <span className="text-3xl sm:text-4xl md:text-5xl font-black font-mono text-white drop-shadow-[0_0_20px_rgba(255,255,255,0.4)]">
-                        {roundTimeRemaining.toFixed(1)}s
-                      </span>
-                      <div className="w-18 sm:w-22 md:w-28 bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1.5">
+                      <div className="w-18 sm:w-22 md:w-28 bg-slate-800 h-1.5 rounded-full overflow-hidden mt-2">
                         <div
                           className="h-full bg-gradient-to-r from-amber-400 to-rose-500 transition-all duration-100"
                           style={{ width: `${(roundTimeRemaining / qTimeLimit) * 100}%` }}
@@ -1360,19 +1102,15 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
                 </div>
               </div>
 
-              {/* Central Title Tag or Next Round Interactive Button */}
-              {roundRevealed ? (
+              {/* Next Round Button only when round is revealed */}
+              {roundRevealed && (
                 <button
                   onClick={advanceToNextRound}
-                  className="mt-2.5 px-4 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.6)] cursor-pointer active:scale-95 transition-all animate-bounce"
+                  className="mt-2.5 px-4 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs sm:text-sm flex items-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.6)] cursor-pointer active:scale-95 transition-all"
                 >
                   <span>الجولة التالية</span>
                   <span>➜</span>
                 </button>
-              ) : (
-                <div className="mt-2 px-3 py-0.5 rounded-full bg-slate-900/95 border border-white/20 text-[9px] sm:text-[10px] font-bold text-slate-300 shadow pointer-events-none">
-                  {isShowingSeq ? 'وميض السؤال' : 'طور الإجابة السريعة'}
-                </div>
               )}
             </div>
 
@@ -1394,17 +1132,10 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
                     </div>
                   </div>
 
-                  {/* P1 Live Input & Score */}
-                  <div className="flex items-center gap-2.5">
-                    <div className="text-right">
-                      <div className="text-[8px] text-slate-400 font-bold uppercase">المدخل:</div>
-                      <div className="text-xs sm:text-sm font-black font-mono text-cyan-300 min-w-[28px] text-center bg-cyan-950/60 border border-cyan-400/40 px-1.5 py-0.5 rounded-lg">
-                        {p1Digits || '—'}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-[8px] text-slate-400 font-bold uppercase">النقاط:</div>
-                      <div className="text-xs sm:text-sm font-black text-white">{p1Score}</div>
+                  {/* P1 Live Input Only (no distracting score counters) */}
+                  <div className="flex items-center gap-2">
+                    <div className="text-xs sm:text-sm font-black font-mono text-cyan-300 min-w-[34px] text-center bg-cyan-950/60 border border-cyan-400/40 px-2 py-0.5 rounded-lg">
+                      {p1Digits || '—'}
                     </div>
                   </div>
                 </div>
@@ -1496,21 +1227,14 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
                     </div>
                   </div>
 
-                  {/* P2 Live Input & Score */}
-                  <div className="flex items-center gap-2.5">
-                    <div className="text-right">
-                      <div className="text-[8px] text-slate-400 font-bold uppercase">المدخل:</div>
-                      <div className="text-xs sm:text-sm font-black font-mono text-purple-300 min-w-[32px] text-center bg-purple-950/60 border border-purple-400/40 px-2 py-0.5 rounded-lg">
-                        {isBotThinking && playMode === 'vs-bot' ? (
-                          <span className="text-[10px] text-amber-300 animate-pulse font-sans">يفكر... ⚡</span>
-                        ) : (
-                          p2Digits || '—'
-                        )}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-[8px] text-slate-400 font-bold uppercase">النقاط:</div>
-                      <div className="text-xs sm:text-sm font-black text-white">{p2Score}</div>
+                  {/* P2 Live Input Only (no distracting score counters) */}
+                  <div className="flex items-center gap-2">
+                    <div className="text-xs sm:text-sm font-black font-mono text-purple-300 min-w-[34px] text-center bg-purple-950/60 border border-purple-400/40 px-2 py-0.5 rounded-lg">
+                      {isBotThinking && playMode === 'vs-bot' ? (
+                        <span className="text-[10px] text-amber-300 animate-pulse font-sans">...</span>
+                      ) : (
+                        p2Digits || '—'
+                      )}
                     </div>
                   </div>
                 </div>

@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { soundEngine } from '../../utils/audio';
 import { CircularArena } from './CircularArena';
-import { SmartCompetitionArena } from './SmartCompetitionArena';
 import {
   DIFFICULTY_SPECS,
   SMART_MODULES,
@@ -1162,45 +1161,6 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
            ============================================================ */}
         {view === 'hub' && (
           <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex flex-col gap-8">
-            {/* Hero Intro & Difficulty Profile Selector */}
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-slate-800/80">
-              <div className="max-w-2xl">
-                <div className="text-xs font-medium text-[#F59E0B] tracking-wide mb-2">
-                  Mind Sport Cognitive Arena · Three Independent Modules
-                </div>
-                <h1 className="font-display text-3xl sm:text-5xl font-bold text-white tracking-tight text-balance leading-[1.12]">
-                  Visual recognition and reaction speed under orbital motion.
-                </h1>
-                <p className="text-sm sm:text-base text-slate-300 mt-3 leading-relaxed max-w-xl">
-                  Launch any module directly in Single Player mode or start a symmetric
-                  Two-Player Competition on the shared arena.
-                </p>
-              </div>
-
-              {/* Difficulty Quick Selector */}
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="text-xs font-medium text-slate-400 whitespace-nowrap">
-                  Difficulty
-                </span>
-                <div className="flex items-center p-1 rounded-xl bg-[#0B1528] border border-slate-800">
-                  {(['standard', 'pro', 'master'] as const).map((diff) => (
-                    <button
-                      key={diff}
-                      type="button"
-                      onClick={() => setDifficulty(diff)}
-                      className={`px-3.5 py-2 rounded-lg text-xs font-semibold capitalize transition-colors whitespace-nowrap cursor-pointer ${
-                        difficulty === diff
-                          ? 'bg-[#EAB308] text-[#060D1F]'
-                          : 'text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      {diff}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
             {/* Three Independent Game Category Cards */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
               {CATEGORY_CARDS.map((card) => (
@@ -2113,160 +2073,141 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                 </div>
               </div>
 
-              {/* Competition Arena: Shared-Center Split Screen for Smart Challenge, Dual Circles for Number & Image */}
-              {category === 'smart' || activeRound?.category === 'smart' ? (
-                <SmartCompetitionArena
-                  round={activeRound}
-                  difficulty={difficulty}
-                  isPaused={isPaused}
-                  countdown={countdown}
-                  smartPhase={smartPhase}
-                  roundElapsedMs={roundElapsedMs}
-                  roundTimeLimitSec={spec.roundTimeSec}
-                  roundBanner={roundBanner}
-                  player1={player1}
-                  player2={player2}
-                  p1Acc={p1Acc}
-                  p2Acc={p2Acc}
-                  p1Leading={p1Leading}
-                  p2Leading={p2Leading}
-                  opponentType={opponentType}
-                  wrongItemByPlayer={wrongItemByPlayer}
-                  correctItemByPlayer={correctItemByPlayer}
-                  p1DoneTimeMs={roundSubmissions[1]}
-                  p2DoneTimeMs={roundSubmissions[2]}
-                  onDirectSelect={handleDirectTap}
-                />
-              ) : (
-                <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 xl:gap-10 items-center">
-                  {/* LEFT PLAYER ARENA */}
-                  <section
-                    aria-label={`${player1.name} Arena`}
-                    className="flex flex-col items-center justify-center gap-3 w-full"
+              {/* Competition Arena: Symmetric Dual Circular Arenas across Number, Image & Smart Challenge */}
+              <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 xl:gap-10 items-center">
+                {/* LEFT PLAYER ARENA */}
+                <section
+                  aria-label={`${player1.name} Arena`}
+                  className="flex flex-col items-center justify-center gap-3 w-full"
+                >
+                  <div
+                    className={`w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border transition-colors ${
+                      roundSubmissions[1] !== null && !roundBanner
+                        ? 'border-emerald-400/70'
+                        : 'border-sky-400/35'
+                    }`}
                   >
-                    <div
-                      className={`w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border transition-colors ${
-                        roundSubmissions[1] !== null && !roundBanner
-                          ? 'border-emerald-400/70'
-                          : 'border-sky-400/35'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-full border-2 border-sky-400/70 bg-sky-950/50 text-sky-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
-                          {player1.initials}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-display text-sm font-semibold text-white truncate">
-                              {player1.name}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded-full border-2 border-sky-400/70 bg-sky-950/50 text-sky-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
+                        {player1.initials}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-display text-sm font-semibold text-white truncate">
+                            {player1.name}
+                          </span>
+                          {roundSubmissions[1] !== null && !roundBanner ? (
+                            <span className="text-xs font-semibold text-emerald-300 font-mono-nums tabular-nums whitespace-nowrap">
+                              · {(roundSubmissions[1] / 1000).toFixed(2)}s
                             </span>
-                            {roundSubmissions[1] !== null && !roundBanner ? (
-                              <span className="text-xs font-semibold text-emerald-300 font-mono-nums tabular-nums whitespace-nowrap">
-                                · {(roundSubmissions[1] / 1000).toFixed(2)}s
+                          ) : (
+                            p1Leading && (
+                              <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
+                                · Leader
                               </span>
-                            ) : (
-                              p1Leading && (
-                                <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
-                                  · Leader
-                                </span>
-                              )
-                            )}
-                          </div>
-                          <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
-                            Wins {player1.roundsWon} · Acc {p1Acc}%
-                          </div>
+                            )
+                          )}
                         </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="font-display text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
-                          {player1.score}
-                        </div>
-                        <div className="text-[11px] text-sky-300 mt-0.5">Left Arena</div>
-                      </div>
-                    </div>
-
-                    <CircularArena
-                      round={activeRound}
-                      difficulty={difficulty}
-                      isPaused={isPaused}
-                      countdown={countdown}
-                      roundElapsedMs={roundElapsedMs}
-                      roundTimeLimitSec={spec.roundTimeSec}
-                      roundBanner={roundBanner}
-                      sizeVariant="competition"
-                      playerAccent="sky"
-                      playerCompletedTimeMs={roundSubmissions[1]}
-                      wrongItemId={wrongItemByPlayer[1]}
-                      onDirectSelectValue={(val, itemId) => handleDirectTap(1, val, itemId)}
-                    />
-                  </section>
-
-                  {/* RIGHT PLAYER ARENA */}
-                  <section
-                    aria-label={`${player2.name} Arena`}
-                    className="flex flex-col items-center justify-center gap-3 w-full"
-                  >
-                    <div
-                      className={`w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border transition-colors ${
-                        roundSubmissions[2] !== null && !roundBanner
-                          ? 'border-emerald-400/70'
-                          : 'border-[#F59E0B]/35'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-full border-2 border-[#F59E0B]/70 bg-amber-950/40 text-amber-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
-                          {player2.initials}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-display text-sm font-semibold text-white truncate">
-                              {player2.name}
-                            </span>
-                            {roundSubmissions[2] !== null && !roundBanner ? (
-                              <span className="text-xs font-semibold text-emerald-300 font-mono-nums tabular-nums whitespace-nowrap">
-                                · {(roundSubmissions[2] / 1000).toFixed(2)}s
-                              </span>
-                            ) : (
-                              p2Leading && (
-                                <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
-                                  · Leader
-                                </span>
-                              )
-                            )}
-                          </div>
-                          <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
-                            Wins {player2.roundsWon} · Acc {p2Acc}%
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <div className="font-display text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
-                          {player2.score}
-                        </div>
-                        <div className="text-[11px] text-[#FBBF24] mt-0.5">
-                          {opponentType === 'ai' ? 'AI Rival' : 'Right Arena'}
+                        <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
+                          Wins {player1.roundsWon} · Acc {p1Acc}%
                         </div>
                       </div>
                     </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-display text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
+                        {player1.score}
+                      </div>
+                      <div className="text-[11px] text-sky-300 mt-0.5">Left Arena</div>
+                    </div>
+                  </div>
 
-                    <CircularArena
-                      round={activeRound}
-                      difficulty={difficulty}
-                      isPaused={isPaused}
-                      countdown={countdown}
-                      roundElapsedMs={roundElapsedMs}
-                      roundTimeLimitSec={spec.roundTimeSec}
-                      roundBanner={roundBanner}
-                      sizeVariant="competition"
-                      playerAccent="amber"
-                      playerCompletedTimeMs={roundSubmissions[2]}
-                      wrongItemId={wrongItemByPlayer[2]}
-                      interactionDisabled={opponentType === 'ai'}
-                      onDirectSelectValue={(val, itemId) => handleDirectTap(2, val, itemId)}
-                    />
-                  </section>
-                </div>
-              )}
+                  <CircularArena
+                    round={activeRound}
+                    difficulty={difficulty}
+                    isPaused={isPaused}
+                    countdown={countdown}
+                    smartPhase={activeRound?.category === 'smart' ? smartPhase : 'active'}
+                    enteredSequence={player1.inputValue}
+                    roundElapsedMs={roundElapsedMs}
+                    roundTimeLimitSec={spec.roundTimeSec}
+                    roundBanner={roundBanner}
+                    sizeVariant="competition"
+                    playerAccent="sky"
+                    playerCompletedTimeMs={roundSubmissions[1]}
+                    wrongItemId={wrongItemByPlayer[1]}
+                    correctItemId={correctItemByPlayer[1]}
+                    onDirectSelectValue={(val, itemId) => handleDirectTap(1, val, itemId)}
+                  />
+                </section>
+
+                {/* RIGHT PLAYER ARENA */}
+                <section
+                  aria-label={`${player2.name} Arena`}
+                  className="flex flex-col items-center justify-center gap-3 w-full"
+                >
+                  <div
+                    className={`w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border transition-colors ${
+                      roundSubmissions[2] !== null && !roundBanner
+                        ? 'border-emerald-400/70'
+                        : 'border-[#F59E0B]/35'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="w-9 h-9 rounded-full border-2 border-[#F59E0B]/70 bg-amber-950/40 text-amber-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
+                        {player2.initials}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-display text-sm font-semibold text-white truncate">
+                            {player2.name}
+                          </span>
+                          {roundSubmissions[2] !== null && !roundBanner ? (
+                            <span className="text-xs font-semibold text-emerald-300 font-mono-nums tabular-nums whitespace-nowrap">
+                              · {(roundSubmissions[2] / 1000).toFixed(2)}s
+                            </span>
+                          ) : (
+                            p2Leading && (
+                              <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
+                                · Leader
+                              </span>
+                            )
+                          )}
+                        </div>
+                        <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
+                          Wins {player2.roundsWon} · Acc {p2Acc}%
+                        </div>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-display text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
+                        {player2.score}
+                      </div>
+                      <div className="text-[11px] text-[#FBBF24] mt-0.5">
+                        {opponentType === 'ai' ? 'AI Rival' : 'Right Arena'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <CircularArena
+                    round={activeRound}
+                    difficulty={difficulty}
+                    isPaused={isPaused}
+                    countdown={countdown}
+                    smartPhase={activeRound?.category === 'smart' ? smartPhase : 'active'}
+                    enteredSequence={player2.inputValue}
+                    roundElapsedMs={roundElapsedMs}
+                    roundTimeLimitSec={spec.roundTimeSec}
+                    roundBanner={roundBanner}
+                    sizeVariant="competition"
+                    playerAccent="amber"
+                    playerCompletedTimeMs={roundSubmissions[2]}
+                    wrongItemId={wrongItemByPlayer[2]}
+                    correctItemId={correctItemByPlayer[2]}
+                    interactionDisabled={opponentType === 'ai'}
+                    onDirectSelectValue={(val, itemId) => handleDirectTap(2, val, itemId)}
+                  />
+                </section>
+              </div>
             </div>
           );
         })()}

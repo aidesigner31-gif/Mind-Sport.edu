@@ -474,10 +474,12 @@ export const TwoPlayerGame: React.FC<TwoPlayerGameProps> = ({
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="px-3.5 py-1.5 rounded-xl bg-purple-500/15 backdrop-blur-md border border-purple-400/30 text-purple-300 font-bold text-xs uppercase">
-            Two Players • Level {level} {isComplex ? '• Complex' : ''}
-          </div>
+        <div className="flex items-center gap-2 min-w-[80px] justify-end">
+          {!isPlaying && (
+            <div className="px-3.5 py-1.5 rounded-xl bg-purple-500/15 backdrop-blur-md border border-purple-400/30 text-purple-300 font-bold text-xs uppercase">
+              Two Players • Level {level} {isComplex ? '• Complex' : ''}
+            </div>
+          )}
         </div>
       </header>
 
@@ -599,39 +601,19 @@ export const TwoPlayerGame: React.FC<TwoPlayerGameProps> = ({
           onMenu={onBackToMenu}
         />
       ) : (
-        /* Split Screen Dual Machine Arena */
-        <div className="relative z-10 w-full max-w-7xl flex-1 flex flex-col gap-2.5 my-auto py-1">
-          {/* Streamlined Match HUD: Round & Time */}
-          <div className="bg-slate-950/80 backdrop-blur-md border border-white/10 px-4 py-2 rounded-2xl flex items-center justify-between shadow text-xs font-bold">
-            <div className="flex items-center gap-2 text-cyan-400">
-              <span className="text-[10px] uppercase text-slate-400">Round:</span>
-              <span className="text-sm font-mono text-white">{currentQIndex + 1} / {questions.length}</span>
-            </div>
-
-            <div className="flex items-center gap-2 text-amber-300">
-              <span className="text-[10px] uppercase text-slate-400">Time:</span>
-              <span className="font-mono text-sm text-white">{formatMMSS(elapsedTime)}</span>
-            </div>
-          </div>
-
+        /* Split Screen Dual Machine Arena — Clean, zero extra stats during play */
+        <div className="relative z-10 w-full max-w-7xl flex-1 flex flex-col justify-center my-auto py-1">
           <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             {/* PLAYER 1 COLUMN */}
             <div className="flex flex-col gap-2">
-              {/* P1 Score Banner */}
-              <div className="bg-slate-950/80 backdrop-blur-md border border-cyan-400/40 px-4 py-2 rounded-2xl flex items-center justify-between shadow">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
-                  <span className="text-xs font-black text-cyan-400 uppercase tracking-wider">
-                    Player 1
-                  </span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="text-lg font-black text-white">{p1Score} PTS</span>
-                </div>
+              <div className="bg-slate-950/80 backdrop-blur-md border border-cyan-400/40 px-4 py-2 rounded-2xl flex items-center justify-center gap-2 shadow">
+                <span className="w-2.5 h-2.5 rounded-full bg-cyan-400" />
+                <span className="text-xs font-black text-cyan-300 uppercase tracking-wider">
+                  Player 1
+                </span>
               </div>
 
-              {/* 3D Boxing Machine Player 1 */}
-              <div className="h-[380px] sm:h-[460px] md:h-[520px] w-full rounded-2xl overflow-hidden border border-cyan-500/20">
+              <div className="h-[420px] sm:h-[500px] md:h-[560px] w-full rounded-2xl overflow-hidden border border-cyan-500/20">
                 <ThreeBoxingMachine
                   theme="cyber-neon"
                   activeToken={activeToken}
@@ -643,7 +625,6 @@ export const TwoPlayerGame: React.FC<TwoPlayerGameProps> = ({
                   onToggleMinus={handleP1ToggleMinus}
                   onClear={handleP1Clear}
                   onSubmitAnswer={handleP1Submit}
-                  labelTitle={questions[currentQIndex]?.displayTitle || "P1 MACHINE"}
                   interactive={!isShowingSeq && !p1Submitted}
                   isSubmitted={p1Submitted}
                 />
@@ -652,21 +633,14 @@ export const TwoPlayerGame: React.FC<TwoPlayerGameProps> = ({
 
             {/* PLAYER 2 COLUMN */}
             <div className="flex flex-col gap-2">
-              {/* P2 Score Banner */}
-              <div className="bg-slate-950/80 backdrop-blur-md border border-purple-400/40 px-4 py-2 rounded-2xl flex items-center justify-between shadow">
-                <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-purple-400 animate-pulse" />
-                  <span className="text-xs font-black text-purple-400 uppercase tracking-wider">
-                    Player 2
-                  </span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <span className="text-lg font-black text-white">{p2Score} PTS</span>
-                </div>
+              <div className="bg-slate-950/80 backdrop-blur-md border border-purple-400/40 px-4 py-2 rounded-2xl flex items-center justify-center gap-2 shadow">
+                <span className="w-2.5 h-2.5 rounded-full bg-purple-400" />
+                <span className="text-xs font-black text-purple-300 uppercase tracking-wider">
+                  Player 2
+                </span>
               </div>
 
-              {/* 3D Boxing Machine Player 2 */}
-              <div className="h-[380px] sm:h-[460px] md:h-[520px] w-full rounded-2xl overflow-hidden border border-purple-500/20">
+              <div className="h-[420px] sm:h-[500px] md:h-[560px] w-full rounded-2xl overflow-hidden border border-purple-500/20">
                 <ThreeBoxingMachine
                   theme="laser-purple"
                   activeToken={activeToken}
@@ -678,7 +652,6 @@ export const TwoPlayerGame: React.FC<TwoPlayerGameProps> = ({
                   onToggleMinus={handleP2ToggleMinus}
                   onClear={handleP2Clear}
                   onSubmitAnswer={handleP2Submit}
-                  labelTitle={questions[currentQIndex]?.displayTitle || "P2 MACHINE"}
                   interactive={!isShowingSeq && !p2Submitted}
                   isSubmitted={p2Submitted}
                 />
