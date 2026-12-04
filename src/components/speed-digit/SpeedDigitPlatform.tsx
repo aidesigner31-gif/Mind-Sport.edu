@@ -34,6 +34,7 @@ import {
   SpeedDigitCategory,
   SpeedDigitDifficulty,
   SpeedDigitMode,
+  StartSignalStep,
 } from './types';
 
 interface SpeedDigitPlatformProps {
@@ -111,7 +112,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
 
   // Active Match State
   const [isPaused, setIsPaused] = useState<boolean>(false);
-  const [countdown, setCountdown] = useState<number | null>(null);
+  const [countdown, setCountdown] = useState<StartSignalStep | null>(null);
   const [currentRoundNum, setCurrentRoundNum] = useState<number>(1);
   const [activeRound, setActiveRound] = useState<ChallengeRound | null>(null);
   const [roundElapsedMs, setRoundElapsedMs] = useState<number>(0);
@@ -139,12 +140,20 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
     1: string | null;
     2: string | null;
   }>({ 1: null, 2: null });
+  const [roundSubmissions, setRoundSubmissions] = useState<{
+    1: number | null;
+    2: number | null;
+  }>({ 1: null, 2: null });
   const [smartPhase, setSmartPhase] = useState<'flash' | 'active'>('active');
 
   // Refs for deterministic timing & zero stale closures
   const roundResolvedRef = useRef<boolean>(false);
   const roundStartAtRef = useRef<number>(0);
   const activeRoundRef = useRef<ChallengeRound | null>(null);
+  const roundSubmissionsRef = useRef<{ 1: number | null; 2: number | null }>({
+    1: null,
+    2: null,
+  });
   const player1Ref = useRef<PlayerMatchState>(player1);
   const player2Ref = useRef<PlayerMatchState>(player2);
   const outcomesRef = useRef<RoundOutcome[]>([]);
@@ -288,6 +297,8 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
     (roundNum: number, prevTarget?: string) => {
       clearAllTimers();
       roundResolvedRef.current = false;
+      roundSubmissionsRef.current = { 1: null, 2: null };
+      setRoundSubmissions({ 1: null, 2: null });
       setRoundBanner(null);
       setWrongItemByPlayer({ 1: null, 2: null });
       setCorrectItemByPlayer({ 1: null, 2: null });
@@ -316,19 +327,20 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
         return next;
       });
 
-      // Short crisp 3-2-1 countdown before round 1, and snappy 2-1 between rounds
-      const initialCount = roundNum === 1 ? 3 : 2;
-      setCountdown(initialCount);
+      // Non-numeric start signal sequence (READY -> SET -> GO on Round 1; READY -> GO between rounds)
+      const signalSteps: StartSignalStep[] =
+        roundNum === 1 ? ['ready', 'set', 'go'] : ['ready', 'go'];
+      let stepIdx = 0;
+      setCountdown(signalSteps[0]);
       try {
         soundEngine.playBeep(false);
       } catch {
         // Ignore
       }
 
-      let remaining = initialCount;
       countdownTimerRef.current = window.setInterval(() => {
-        remaining -= 1;
-        if (remaining <= 0) {
+        stepIdx += 1;
+        if (stepIdx >= signalSteps.length) {
           if (countdownTimerRef.current) {
             window.clearInterval(countdownTimerRef.current);
             countdownTimerRef.current = null;
@@ -338,21 +350,17 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
           setPlayer2((p) => ({ ...p, status: 'playing' }));
           if (generated.category !== 'smart') {
             roundStartAtRef.current = performance.now();
-            try {
-              soundEngine.playBeep(true);
-            } catch {
-              // Ignore
-            }
           }
         } else {
-          setCountdown(remaining);
+          const nextStep = signalSteps[stepIdx];
+          setCountdown(nextStep);
           try {
-            soundEngine.playBeep(false);
+            soundEngine.playBeep(nextStep === 'go');
           } catch {
             // Ignore
           }
         }
-      }, 650);
+      }, 520);
     },
     [category, clearAllTimers, difficulty, smartModule]
   );
@@ -395,6 +403,8 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
 
       // Generate first round using exact resolved params
       roundResolvedRef.current = false;
+      roundSubmissionsRef.current = { 1: null, 2: null };
+      setRoundSubmissions({ 1: null, 2: null });
       setRoundBanner(null);
       setWrongItemByPlayer({ 1: null, 2: null });
       setCorrectItemByPlayer({ 1: null, 2: null });
@@ -406,16 +416,17 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       setActiveRound(firstRound);
       activeRoundRef.current = firstRound;
 
-      setCountdown(3);
+      const startSteps: StartSignalStep[] = ['ready', 'set', 'go'];
+      let stepIdx = 0;
+      setCountdown(startSteps[0]);
       try {
         soundEngine.playBeep(false);
       } catch {
         // Ignore
       }
-      let rem = 3;
       countdownTimerRef.current = window.setInterval(() => {
-        rem -= 1;
-        if (rem <= 0) {
+        stepIdx += 1;
+        if (stepIdx >= startSteps.length) {
           if (countdownTimerRef.current) {
             window.clearInterval(countdownTimerRef.current);
             countdownTimerRef.current = null;
@@ -425,33 +436,149 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
           setPlayer2((p) => ({ ...p, status: 'playing' }));
           if (targetCat !== 'smart') {
             roundStartAtRef.current = performance.now();
-            try {
-              soundEngine.playBeep(true);
-            } catch {
-              // Ignore
-            }
           }
         } else {
-          setCountdown(rem);
+          const nextStep = startSteps[stepIdx];
+          setCountdown(nextStep);
           try {
-            soundEngine.playBeep(false);
+            soundEngine.playBeep(nextStep === 'go');
           } catch {
             // Ignore
           }
         }
-      }, 650);
+      }, 520);
     },
     [category, clearAllTimers, difficulty, mode, opponentType, p1Name, p2Name, smartModule]
   );
 
-  const concludeRoundWithWinner = useCallback(
-    (winnerPlayerId: 1 | 2 | null, responseMs: number | null) => {
+  const finalizeCompetitionRound = useCallback(() => {
+    if (roundResolvedRef.current) return;
+    roundResolvedRef.current = true;
+    if (aiTimerRef.current) {
+      window.clearTimeout(aiTimerRef.current);
+      aiTimerRef.current = null;
+    }
+
+    const round = activeRoundRef.current;
+    if (!round) return;
+
+    const p1Ms = roundSubmissionsRef.current[1];
+    const p2Ms = roundSubmissionsRef.current[2];
+    const p1Answered = p1Ms !== null;
+    const p2Answered = p2Ms !== null;
+
+    let nextP1 = player1Ref.current;
+    let nextP2 = player2Ref.current;
+    let winnerId: 1 | 2 | null = null;
+    let fastestMs: number | null = null;
+
+    if (p1Answered && p2Answered) {
+      if (p1Ms! < p2Ms!) {
+        winnerId = 1;
+        fastestMs = p1Ms;
+        nextP1 = { ...nextP1, roundsWon: nextP1.roundsWon + 1, status: 'winner' };
+        nextP2 = { ...nextP2, status: 'correct' };
+      } else if (p2Ms! < p1Ms!) {
+        winnerId = 2;
+        fastestMs = p2Ms;
+        nextP2 = { ...nextP2, roundsWon: nextP2.roundsWon + 1, status: 'winner' };
+        nextP1 = { ...nextP1, status: 'correct' };
+      } else {
+        winnerId = null;
+        fastestMs = p1Ms;
+        nextP1 = { ...nextP1, roundsWon: nextP1.roundsWon + 1, status: 'correct' };
+        nextP2 = { ...nextP2, roundsWon: nextP2.roundsWon + 1, status: 'correct' };
+      }
+    } else if (p1Answered) {
+      winnerId = 1;
+      fastestMs = p1Ms;
+      nextP1 = { ...nextP1, roundsWon: nextP1.roundsWon + 1, status: 'winner' };
+      nextP2 = { ...nextP2, streak: 0, status: 'incorrect' };
+    } else if (p2Answered) {
+      winnerId = 2;
+      fastestMs = p2Ms;
+      nextP2 = { ...nextP2, roundsWon: nextP2.roundsWon + 1, status: 'winner' };
+      nextP1 = { ...nextP1, streak: 0, status: 'incorrect' };
+    } else {
+      nextP1 = { ...nextP1, streak: 0, status: 'incorrect' };
+      nextP2 = { ...nextP2, streak: 0, status: 'incorrect' };
+    }
+
+    player1Ref.current = nextP1;
+    player2Ref.current = nextP2;
+    setPlayer1(nextP1);
+    setPlayer2(nextP2);
+
+    const winnerName =
+      winnerId === 1
+        ? nextP1.name
+        : winnerId === 2
+        ? nextP2.name
+        : p1Answered && p2Answered
+        ? 'Both Correct'
+        : 'No Winner';
+
+    const outcome: RoundOutcome = {
+      roundNumber: round.roundNumber,
+      targetDisplay: round.targetValue,
+      targetType: round.inputType === 'symbol-pad' ? 'symbol' : 'number',
+      winnerId,
+      winnerName,
+      responseMs: fastestMs,
+      p1Correct: p1Answered,
+      p2Correct: p2Answered,
+    };
+
+    const nextOutcomes = [...outcomesRef.current, outcome];
+    outcomesRef.current = nextOutcomes;
+    setRoundOutcomes(nextOutcomes);
+
+    if (p1Answered && p2Answered) {
+      setRoundBanner({
+        title:
+          winnerId === 1
+            ? `${nextP1.name} Faster`
+            : winnerId === 2
+            ? `${nextP2.name} Faster`
+            : 'Both Correct',
+        subtitle: `${(p1Ms! / 1000).toFixed(2)}s vs ${(p2Ms! / 1000).toFixed(2)}s`,
+        tone: 'gold',
+      });
+    } else if (winnerId) {
+      setRoundBanner({
+        title: `${winnerName} Wins`,
+        subtitle: fastestMs !== null ? `${(fastestMs / 1000).toFixed(2)}s` : 'Round Complete',
+        tone: 'gold',
+      });
+    } else {
+      try {
+        soundEngine.playWrongSound();
+      } catch {
+        // Ignore
+      }
+      setRoundBanner({
+        title: 'Time Expired',
+        subtitle:
+          round.inputType === 'keypad'
+            ? `Target ${round.targetValue}`
+            : round.targetDisplay,
+        tone: 'rose',
+      });
+    }
+
+    nextRoundTimerRef.current = window.setTimeout(() => {
+      if (round.roundNumber >= totalRounds) {
+        finishMatch(nextP1, nextP2, nextOutcomes);
+      } else {
+        launchRound(round.roundNumber + 1, round.targetValue);
+      }
+    }, 1350);
+  }, [finishMatch, launchRound, totalRounds]);
+
+  const concludeSingleRound = useCallback(
+    (solved: boolean, responseMs: number | null) => {
       if (roundResolvedRef.current) return;
       roundResolvedRef.current = true;
-      if (aiTimerRef.current) {
-        window.clearTimeout(aiTimerRef.current);
-        aiTimerRef.current = null;
-      }
 
       const round = activeRoundRef.current;
       if (!round) return;
@@ -459,12 +586,12 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       const timeLimitMs = DIFFICULTY_SPECS[difficulty].roundTimeSec * 1000;
       const speedRatio =
         responseMs !== null ? Math.max(0, 1 - responseMs / timeLimitMs) : 0;
-      const roundPoints = winnerPlayerId ? 150 + Math.round(speedRatio * 100) : 0;
+      const roundPoints = solved ? 150 + Math.round(speedRatio * 100) : 0;
 
       let nextP1 = player1Ref.current;
-      let nextP2 = player2Ref.current;
+      const nextP2 = player2Ref.current;
 
-      if (winnerPlayerId === 1) {
+      if (solved) {
         const nextStreak = nextP1.streak + 1;
         nextP1 = {
           ...nextP1,
@@ -481,77 +608,40 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
               : nextP1.fastestResponseMs,
           streak: nextStreak,
           bestStreak: Math.max(nextP1.bestStreak, nextStreak),
-          status: mode === 'competition' ? 'winner' : 'correct',
+          status: 'correct',
         };
-        if (mode === 'competition') {
-          nextP2 = { ...nextP2, streak: 0, status: 'idle' };
-        }
-      } else if (winnerPlayerId === 2) {
-        const nextStreak = nextP2.streak + 1;
-        nextP2 = {
-          ...nextP2,
-          score: nextP2.score + roundPoints,
-          roundsWon: nextP2.roundsWon + 1,
-          correctCount: nextP2.correctCount + 1,
-          attemptsCount: nextP2.attemptsCount + 1,
-          totalResponseMs: nextP2.totalResponseMs + (responseMs ?? 0),
-          lastResponseMs: responseMs,
-          fastestResponseMs:
-            responseMs !== null &&
-            (nextP2.fastestResponseMs === null || responseMs < nextP2.fastestResponseMs)
-              ? responseMs
-              : nextP2.fastestResponseMs,
-          streak: nextStreak,
-          bestStreak: Math.max(nextP2.bestStreak, nextStreak),
-          status: 'winner',
-        };
-        nextP1 = { ...nextP1, streak: 0, status: 'idle' };
       } else {
-        // Timeout
         nextP1 = { ...nextP1, streak: 0, status: 'incorrect' };
-        nextP2 = { ...nextP2, streak: 0, status: 'incorrect' };
       }
 
       player1Ref.current = nextP1;
-      player2Ref.current = nextP2;
       setPlayer1(nextP1);
-      setPlayer2(nextP2);
-
-      const winnerName =
-        winnerPlayerId === 1
-          ? nextP1.name
-          : winnerPlayerId === 2
-          ? nextP2.name
-          : 'No Winner';
 
       const outcome: RoundOutcome = {
         roundNumber: round.roundNumber,
-        targetDisplay:
-          round.inputType === 'symbol-pad' ? round.targetValue : round.targetValue,
+        targetDisplay: round.targetValue,
         targetType: round.inputType === 'symbol-pad' ? 'symbol' : 'number',
-        winnerId: winnerPlayerId,
-        winnerName,
+        winnerId: solved ? 1 : null,
+        winnerName: solved ? nextP1.name : 'No Winner',
         responseMs,
-        p1Correct: winnerPlayerId === 1,
-        p2Correct: mode === 'competition' ? winnerPlayerId === 2 : undefined,
+        p1Correct: solved,
+        p2Correct: undefined,
       };
 
       const nextOutcomes = [...outcomesRef.current, outcome];
       outcomesRef.current = nextOutcomes;
       setRoundOutcomes(nextOutcomes);
 
-      if (winnerPlayerId) {
+      if (solved) {
         try {
-          soundEngine.playCorrectSound(
-            winnerPlayerId === 1 ? nextP1.streak : nextP2.streak
-          );
+          soundEngine.playCorrectSound(nextP1.streak);
         } catch {
           // Ignore
         }
         setRoundBanner({
-          title: mode === 'competition' ? `${winnerName} Wins` : 'Correct',
+          title: 'Correct',
           subtitle: responseMs !== null ? `${(responseMs / 1000).toFixed(2)}s` : `+${roundPoints}`,
-          tone: mode === 'competition' ? 'gold' : 'emerald',
+          tone: 'emerald',
         });
       } else {
         try {
@@ -577,12 +667,85 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
         }
       }, 1350);
     },
-    [difficulty, finishMatch, launchRound, mode, totalRounds]
+    [difficulty, finishMatch, launchRound, totalRounds]
+  );
+
+  // Records a player's correct answer. In Competition mode, NEVER closes the round on the other player:
+  // both players can answer independently until both finish or the round timer expires.
+  const recordPlayerCorrectAnswer = useCallback(
+    (playerId: 1 | 2, responseMs: number) => {
+      if (roundResolvedRef.current) return;
+
+      if (mode === 'single') {
+        concludeSingleRound(true, responseMs);
+        return;
+      }
+
+      // Already answered this round — ignore duplicate completion
+      if (roundSubmissionsRef.current[playerId] !== null) return;
+
+      const timeLimitMs = DIFFICULTY_SPECS[difficulty].roundTimeSec * 1000;
+      const speedRatio = Math.max(0, 1 - responseMs / timeLimitMs);
+      const roundPoints = 150 + Math.round(speedRatio * 100);
+
+      roundSubmissionsRef.current = {
+        ...roundSubmissionsRef.current,
+        [playerId]: responseMs,
+      };
+      setRoundSubmissions({ ...roundSubmissionsRef.current });
+
+      const updateCorrectPlayer = (prev: PlayerMatchState): PlayerMatchState => {
+        const nextStreak = prev.streak + 1;
+        return {
+          ...prev,
+          score: prev.score + roundPoints,
+          correctCount: prev.correctCount + 1,
+          attemptsCount: prev.attemptsCount + 1,
+          totalResponseMs: prev.totalResponseMs + responseMs,
+          lastResponseMs: responseMs,
+          fastestResponseMs:
+            prev.fastestResponseMs === null || responseMs < prev.fastestResponseMs
+              ? responseMs
+              : prev.fastestResponseMs,
+          streak: nextStreak,
+          bestStreak: Math.max(prev.bestStreak, nextStreak),
+          status: 'correct',
+        };
+      };
+
+      let streakForAudio = 1;
+      if (playerId === 1) {
+        const nextP1 = updateCorrectPlayer(player1Ref.current);
+        player1Ref.current = nextP1;
+        setPlayer1(nextP1);
+        streakForAudio = nextP1.streak;
+      } else {
+        const nextP2 = updateCorrectPlayer(player2Ref.current);
+        player2Ref.current = nextP2;
+        setPlayer2(nextP2);
+        streakForAudio = nextP2.streak;
+      }
+
+      try {
+        soundEngine.playCorrectSound(streakForAudio);
+      } catch {
+        // Ignore
+      }
+
+      // Only conclude the round once BOTH players have submitted their answer!
+      if (
+        roundSubmissionsRef.current[1] !== null &&
+        roundSubmissionsRef.current[2] !== null
+      ) {
+        finalizeCompetitionRound();
+      }
+    },
+    [concludeSingleRound, difficulty, finalizeCompetitionRound, mode]
   );
 
   const isSmartFlashing = activeRound?.category === 'smart' && smartPhase === 'flash';
 
-  // Smart Challenge: flash target centrally on empty screen, then vanish and launch free-floating items
+  // Smart Challenge: flash target centrally on empty screen, then vanish and launch active targets
   useEffect(() => {
     if (
       view !== 'playing' ||
@@ -634,7 +797,11 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       const elapsed = Math.max(0, performance.now() - roundStartAtRef.current);
       setRoundElapsedMs(elapsed);
       if (elapsed >= spec.roundTimeSec * 1000) {
-        concludeRoundWithWinner(null, null);
+        if (mode === 'competition') {
+          finalizeCompetitionRound();
+        } else {
+          concludeSingleRound(false, null);
+        }
       }
     }, 50);
 
@@ -652,8 +819,10 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
     countdown,
     roundBanner,
     isSmartFlashing,
+    mode,
     spec.roundTimeSec,
-    concludeRoundWithWinner,
+    concludeSingleRound,
+    finalizeCompetitionRound,
   ]);
 
   // AI Rival timing in Competition mode (when opponentType === 'ai')
@@ -666,7 +835,8 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       countdown !== null ||
       roundBanner ||
       isSmartFlashing ||
-      !activeRound
+      !activeRound ||
+      roundSubmissionsRef.current[2] !== null
     ) {
       return;
     }
@@ -675,13 +845,18 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
       difficulty === 'master' ? 1650 : difficulty === 'pro' ? 2300 : 3000;
     const jitterMs = Math.floor(Math.random() * 1400);
     aiTimerRef.current = window.setTimeout(() => {
-      if (roundResolvedRef.current) return;
+      if (roundResolvedRef.current || roundSubmissionsRef.current[2] !== null) return;
       const elapsed = Math.max(120, Math.round(performance.now() - roundStartAtRef.current));
-      setPlayer2((p) => ({
-        ...p,
-        inputValue: activeRound.inputType === 'keypad' ? activeRound.targetValue : '',
-      }));
-      concludeRoundWithWinner(2, elapsed);
+      setPlayer2((p) => {
+        const next = {
+          ...p,
+          inputValue: activeRound.inputType === 'keypad' ? activeRound.targetValue : '',
+        };
+        player2Ref.current = next;
+        return next;
+      });
+      // Register AI's answer without locking out Player 1!
+      recordPlayerCorrectAnswer(2, elapsed);
     }, baseDelayMs + jitterMs);
 
     return () => {
@@ -700,7 +875,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
     isSmartFlashing,
     activeRound,
     difficulty,
-    concludeRoundWithWinner,
+    recordPlayerCorrectAnswer,
   ]);
 
   const handleDirectTap = useCallback(
@@ -715,6 +890,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
         return;
       }
       if (playerId === 2 && opponentType === 'ai') return;
+      if (mode === 'competition' && roundSubmissionsRef.current[playerId] !== null) return;
 
       const round = activeRoundRef.current;
       if (round.category === 'smart' && smartPhase === 'flash') return;
@@ -757,6 +933,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
         wrongClearTimersRef.current[playerId] = window.setTimeout(() => {
           setWrongItemByPlayer((prev) => ({ ...prev, [playerId]: null }));
           if (roundResolvedRef.current) return;
+          if (mode === 'competition' && roundSubmissionsRef.current[playerId] !== null) return;
           const resetToPlaying = (prev: PlayerMatchState): PlayerMatchState => ({
             ...prev,
             status: 'playing',
@@ -800,7 +977,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
               // Ignore
             }
             const elapsed = Math.max(80, Math.round(performance.now() - roundStartAtRef.current));
-            concludeRoundWithWinner(playerId, elapsed);
+            recordPlayerCorrectAnswer(playerId, elapsed);
           } else {
             try {
               soundEngine.playTargetActivate();
@@ -823,12 +1000,12 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
           // Ignore
         }
         const elapsed = Math.max(80, Math.round(performance.now() - roundStartAtRef.current));
-        concludeRoundWithWinner(playerId, elapsed);
+        recordPlayerCorrectAnswer(playerId, elapsed);
       } else {
         triggerWrongFeedback();
       }
     },
-    [concludeRoundWithWinner, countdown, isPaused, opponentType, smartPhase, view]
+    [countdown, isPaused, mode, opponentType, recordPlayerCorrectAnswer, smartPhase, view]
   );
 
   // Escape key toggles Pause during active play
@@ -886,12 +1063,12 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
             }}
             className="font-display text-lg sm:text-xl font-bold tracking-[0.16em] text-white hover:text-[#FDE047] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span className="text-[#EAB308]">DIGIT</span>
+            <span className="text-[#EAB308]">VISION</span>
           </button>
 
           {/* Zone 2: Clean Single-Line Nav Links */}
           <nav
-            aria-label="Digit Navigation"
+            aria-label="Vision Navigation"
             className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300"
           >
             <button
@@ -1269,7 +1446,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-800">
               <div>
                 <div className="text-xs font-medium text-[#F59E0B] mb-1">
-                  Match Configuration · Digit Arena
+                  Match Configuration · Vision Arena
                 </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
                   {categoryTitle} Setup
@@ -1775,7 +1952,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                   <span className="text-[#FBBF24] font-body font-medium hidden sm:inline">
                     {activeRound?.category === 'smart' && isSmartFlashing
                       ? 'Memorize the flashed target before it disappears'
-                      : activeRound?.instruction || 'First player to tap the target wins the round'}
+                      : activeRound?.instruction || 'Both players answer before time runs out'}
                   </span>
                   <span className="font-semibold text-[#FBBF24]">
                     <strong className="text-white text-sm">{player2.score}</strong> : {player2.name}
@@ -1813,6 +1990,8 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                   opponentType={opponentType}
                   wrongItemByPlayer={wrongItemByPlayer}
                   correctItemByPlayer={correctItemByPlayer}
+                  p1DoneTimeMs={roundSubmissions[1]}
+                  p2DoneTimeMs={roundSubmissions[2]}
                   onDirectSelect={handleDirectTap}
                 />
               ) : (
@@ -1822,7 +2001,13 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                     aria-label={`${player1.name} Arena`}
                     className="flex flex-col items-center justify-center gap-3 w-full"
                   >
-                    <div className="w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border border-sky-400/35">
+                    <div
+                      className={`w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border transition-colors ${
+                        roundSubmissions[1] !== null && !roundBanner
+                          ? 'border-emerald-400/70'
+                          : 'border-sky-400/35'
+                      }`}
+                    >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-9 h-9 rounded-full border-2 border-sky-400/70 bg-sky-950/50 text-sky-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
                           {player1.initials}
@@ -1832,10 +2017,16 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                             <span className="font-display text-sm font-semibold text-white truncate">
                               {player1.name}
                             </span>
-                            {p1Leading && (
-                              <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
-                                · Leader
+                            {roundSubmissions[1] !== null && !roundBanner ? (
+                              <span className="text-xs font-semibold text-emerald-300 font-mono-nums tabular-nums whitespace-nowrap">
+                                · {(roundSubmissions[1] / 1000).toFixed(2)}s
                               </span>
+                            ) : (
+                              p1Leading && (
+                                <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
+                                  · Leader
+                                </span>
+                              )
                             )}
                           </div>
                           <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
@@ -1861,6 +2052,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                       roundBanner={roundBanner}
                       sizeVariant="competition"
                       playerAccent="sky"
+                      playerCompletedTimeMs={roundSubmissions[1]}
                       wrongItemId={wrongItemByPlayer[1]}
                       onDirectSelectValue={(val, itemId) => handleDirectTap(1, val, itemId)}
                     />
@@ -1871,7 +2063,13 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                     aria-label={`${player2.name} Arena`}
                     className="flex flex-col items-center justify-center gap-3 w-full"
                   >
-                    <div className="w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border border-[#F59E0B]/35">
+                    <div
+                      className={`w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border transition-colors ${
+                        roundSubmissions[2] !== null && !roundBanner
+                          ? 'border-emerald-400/70'
+                          : 'border-[#F59E0B]/35'
+                      }`}
+                    >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-9 h-9 rounded-full border-2 border-[#F59E0B]/70 bg-amber-950/40 text-amber-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
                           {player2.initials}
@@ -1881,10 +2079,16 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                             <span className="font-display text-sm font-semibold text-white truncate">
                               {player2.name}
                             </span>
-                            {p2Leading && (
-                              <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
-                                · Leader
+                            {roundSubmissions[2] !== null && !roundBanner ? (
+                              <span className="text-xs font-semibold text-emerald-300 font-mono-nums tabular-nums whitespace-nowrap">
+                                · {(roundSubmissions[2] / 1000).toFixed(2)}s
                               </span>
+                            ) : (
+                              p2Leading && (
+                                <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
+                                  · Leader
+                                </span>
+                              )
                             )}
                           </div>
                           <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
@@ -1912,6 +2116,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                       roundBanner={roundBanner}
                       sizeVariant="competition"
                       playerAccent="amber"
+                      playerCompletedTimeMs={roundSubmissions[2]}
                       wrongItemId={wrongItemByPlayer[2]}
                       interactionDisabled={opponentType === 'ai'}
                       onDirectSelectValue={(val, itemId) => handleDirectTap(2, val, itemId)}

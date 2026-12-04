@@ -8,88 +8,92 @@ interface StartCountdownProps {
   title?: string;
 }
 
-type CountdownStep = 3 | 2 | 1 | 'GO';
+type CountdownStep = 'ready' | 'set' | 'focus' | 'go';
 
 export const StartCountdown: React.FC<StartCountdownProps> = ({ onComplete, title = 'تحدي الحساب الذهني' }) => {
-  const [step, setStep] = useState<CountdownStep>(3);
+  const [step, setStep] = useState<CountdownStep>('ready');
 
   useEffect(() => {
-    // Play initial sound for 3
+    // Play initial ready tone
     soundEngine.playBeep(false);
 
-    const t3to2 = setTimeout(() => {
-      setStep(2);
+    const tSet = setTimeout(() => {
+      setStep('set');
       soundEngine.playBeep(false);
-    }, 900);
+    }, 750);
 
-    const t2to1 = setTimeout(() => {
-      setStep(1);
+    const tFocus = setTimeout(() => {
+      setStep('focus');
       soundEngine.playBeep(false);
-    }, 1800);
+    }, 1500);
 
-    const t1toGo = setTimeout(() => {
-      setStep('GO');
+    const tGo = setTimeout(() => {
+      setStep('go');
       soundEngine.playBeep(true);
-    }, 2700);
+    }, 2250);
 
-    const tGoFinish = setTimeout(() => {
+    const tFinish = setTimeout(() => {
       onComplete();
-    }, 3500);
+    }, 2950);
 
     return () => {
-      clearTimeout(t3to2);
-      clearTimeout(t2to1);
-      clearTimeout(t1toGo);
-      clearTimeout(tGoFinish);
+      clearTimeout(tSet);
+      clearTimeout(tFocus);
+      clearTimeout(tGo);
+      clearTimeout(tFinish);
     };
   }, [onComplete]);
 
-  // Color theme based on current step
+  // Color theme & light progress based on current non-numeric start cue
   const getStepStyles = () => {
     switch (step) {
-      case 3:
+      case 'ready':
         return {
           textColor: 'text-amber-400',
-          glowColor: 'rgba(251, 191, 36, 0.6)',
+          glowColor: 'rgba(251, 191, 36, 0.55)',
           borderColor: 'border-amber-400/40',
           bgGradient: 'from-amber-500/20 via-slate-900/90 to-slate-950/95',
+          dotGlow: 'bg-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.9)]',
           labelAr: 'اسـتـعـد',
           labelEn: 'READY',
-          arabicNum: '٣',
-          beadsCount: 3,
+          litDots: 1,
+          activeRods: 1,
         };
-      case 2:
+      case 'set':
         return {
           textColor: 'text-purple-400',
-          glowColor: 'rgba(192, 132, 252, 0.6)',
+          glowColor: 'rgba(192, 132, 252, 0.55)',
           borderColor: 'border-purple-400/40',
           bgGradient: 'from-purple-500/20 via-slate-900/90 to-slate-950/95',
+          dotGlow: 'bg-purple-400 shadow-[0_0_16px_rgba(192,132,252,0.9)]',
           labelAr: 'تـأهّـب',
           labelEn: 'SET',
-          arabicNum: '٢',
-          beadsCount: 2,
+          litDots: 2,
+          activeRods: 2,
         };
-      case 1:
+      case 'focus':
         return {
           textColor: 'text-cyan-400',
-          glowColor: 'rgba(34, 211, 238, 0.6)',
+          glowColor: 'rgba(34, 211, 238, 0.55)',
           borderColor: 'border-cyan-400/40',
           bgGradient: 'from-cyan-500/20 via-slate-900/90 to-slate-950/95',
+          dotGlow: 'bg-cyan-400 shadow-[0_0_16px_rgba(34,211,238,0.9)]',
           labelAr: 'تـركـيـز',
           labelEn: 'FOCUS',
-          arabicNum: '١',
-          beadsCount: 1,
+          litDots: 3,
+          activeRods: 3,
         };
-      case 'GO':
+      case 'go':
         return {
           textColor: 'text-emerald-400',
           glowColor: 'rgba(52, 211, 153, 0.8)',
           borderColor: 'border-emerald-400/60',
           bgGradient: 'from-emerald-500/30 via-slate-900/95 to-slate-950/95',
-          labelAr: 'انـطـلـق!',
-          labelEn: 'START!',
-          arabicNum: '!',
-          beadsCount: 4,
+          dotGlow: 'bg-emerald-400 shadow-[0_0_18px_rgba(52,211,153,0.95)]',
+          labelAr: 'انـطـلـق الآن!',
+          labelEn: 'GO!',
+          litDots: 3,
+          activeRods: 4,
         };
     }
   };
@@ -118,7 +122,7 @@ export const StartCountdown: React.FC<StartCountdownProps> = ({ onComplete, titl
         />
       </div>
 
-      {/* Main Countdown Center Modal Card */}
+      {/* Main Start Signal Modal Card */}
       <motion.div
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -135,7 +139,7 @@ export const StartCountdown: React.FC<StartCountdownProps> = ({ onComplete, titl
         <div className="w-full max-w-xs mb-6 px-4 py-3 rounded-2xl bg-slate-950/60 border border-white/10 flex flex-col items-center gap-2">
           <div className="text-[10px] uppercase font-bold tracking-[0.2em] text-slate-400 flex items-center gap-1">
             <Zap className="w-3 h-3 text-cyan-400" />
-            <span>معداد الحساب الذهني / ABACUS COUNTER</span>
+            <span>معداد الحساب الذهني / ABACUS READY</span>
           </div>
 
           {/* Abacus Frame with Active Glowing Beads */}
@@ -145,8 +149,7 @@ export const StartCountdown: React.FC<StartCountdownProps> = ({ onComplete, titl
 
             {/* 4 Rods with Beads */}
             {[1, 2, 3, 4].map((rodIndex) => {
-              const isBeadActive =
-                step === 'GO' ? true : rodIndex <= (typeof step === 'number' ? step : 0);
+              const isBeadActive = rodIndex <= style.activeRods;
 
               return (
                 <div key={rodIndex} className="relative z-10 flex flex-col items-center justify-between h-7 w-6">
@@ -186,14 +189,31 @@ export const StartCountdown: React.FC<StartCountdownProps> = ({ onComplete, titl
           </div>
         </div>
 
-        {/* Central Giant Countdown Digit / GO! Display */}
-        <div className="relative h-44 sm:h-52 w-full flex items-center justify-center">
+        {/* Non-Numeric Signal Lights */}
+        <div className="flex items-center justify-center gap-3.5 mb-4" aria-hidden="true">
+          {[1, 2, 3].map((dotIdx) => {
+            const isLit = dotIdx <= style.litDots;
+            return (
+              <motion.span
+                key={dotIdx}
+                animate={{ scale: isLit ? 1.15 : 0.9 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                className={`w-4 h-4 rounded-full transition-colors duration-200 ${
+                  isLit ? style.dotGlow : 'bg-slate-700/80 border border-slate-600/50'
+                }`}
+              />
+            );
+          })}
+        </div>
+
+        {/* Central Non-Numeric Start Cue Display */}
+        <div className="relative h-36 sm:h-44 w-full flex items-center justify-center">
           <AnimatePresence mode="wait">
             <motion.div
-              key={String(step)}
-              initial={{ opacity: 0, scale: 0.3, y: 20 }}
+              key={step}
+              initial={{ opacity: 0, scale: 0.45, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 1.4, y: -20 }}
+              exit={{ opacity: 0, scale: 1.25, y: -18 }}
               transition={{
                 type: 'spring',
                 stiffness: 450,
@@ -201,36 +221,28 @@ export const StartCountdown: React.FC<StartCountdownProps> = ({ onComplete, titl
               }}
               className="flex flex-col items-center justify-center"
             >
-              {step === 'GO' ? (
+              {step === 'go' ? (
                 <div className="flex flex-col items-center">
-                  <div
-                    className="text-7xl sm:text-9xl font-black italic tracking-tighter text-emerald-400 drop-shadow-[0_0_35px_rgba(52,211,153,0.9)] flex items-center gap-2"
-                  >
+                  <div className="text-7xl sm:text-8xl font-black italic tracking-tighter text-emerald-400 drop-shadow-[0_0_35px_rgba(52,211,153,0.9)] flex items-center gap-2">
                     <span>GO!</span>
-                    <Flame className="w-16 h-16 sm:w-20 sm:h-20 fill-emerald-400 text-emerald-300 animate-pulse" />
+                    <Flame className="w-14 h-14 sm:w-18 sm:h-18 fill-emerald-400 text-emerald-300 animate-pulse" />
                   </div>
                   <div className="text-xl sm:text-2xl font-black text-emerald-300 mt-1 tracking-widest uppercase">
-                    انطلق الآن!
+                    {style.labelAr}
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col items-center">
+                <div className="flex flex-col items-center gap-2">
                   <div
-                    className={`text-8xl sm:text-9xl font-black font-mono leading-none ${style.textColor}`}
+                    className={`text-5xl sm:text-6xl font-black tracking-wide leading-none ${style.textColor}`}
                     style={{
-                      textShadow: `0 0 45px ${style.glowColor}`,
+                      textShadow: `0 0 38px ${style.glowColor}`,
                     }}
                   >
-                    {step}
+                    {style.labelAr}
                   </div>
-                  <div className="flex items-center gap-2 mt-2">
-                    <span className="text-sm sm:text-base font-black text-white/90 tracking-widest font-mono">
-                      {style.labelEn}
-                    </span>
-                    <span className="text-slate-500">•</span>
-                    <span className="text-sm sm:text-base font-black text-slate-200">
-                      {style.labelAr}
-                    </span>
+                  <div className="text-base sm:text-lg font-black text-white/85 tracking-[0.28em] font-mono uppercase">
+                    {style.labelEn}
                   </div>
                 </div>
               )}
@@ -240,7 +252,7 @@ export const StartCountdown: React.FC<StartCountdownProps> = ({ onComplete, titl
 
         {/* Bottom Subtext */}
         <div className="text-xs text-slate-400 mt-3 font-medium">
-          {step === 'GO' ? (
+          {step === 'go' ? (
             <span className="text-emerald-400 font-bold animate-pulse">تظهر المسائل فوراً... ركّز وسدّد!</span>
           ) : (
             <span>استعد لتسديد الإجابات بدقة وسرعة عبر المعداد والأزرار</span>

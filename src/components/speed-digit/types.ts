@@ -12,6 +12,8 @@ export type PlatformView = 'hub' | 'setup' | 'playing' | 'results' | 'leaderboar
 
 export type PlayerStatus = 'idle' | 'ready' | 'playing' | 'correct' | 'incorrect' | 'winner';
 
+export type StartSignalStep = 'ready' | 'set' | 'go';
+
 export interface SymbolDef {
   id: string;
   label: string;

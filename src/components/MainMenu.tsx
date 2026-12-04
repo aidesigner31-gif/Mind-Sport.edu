@@ -146,7 +146,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               Mind Sport
             </h1>
 
-            {/* Two Primary Platform Entry Icons: Math & Digit */}
+            {/* Two Primary Platform Entry Icons: Math & Vision */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 w-full max-w-3xl">
               {/* Math Platform Card */}
               <button
@@ -164,7 +164,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 <h2 className="text-3xl sm:text-4xl font-black text-white">Math</h2>
               </button>
 
-              {/* Digit Platform Card */}
+              {/* Vision Platform Card */}
               <button
                 type="button"
                 onClick={() => {
@@ -177,7 +177,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-[#EAB308]/15 text-[#FACC15] border border-[#EAB308]/45 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-[0_0_20px_rgba(234,179,8,0.3)]">
                   <Eye className="w-8 h-8 sm:w-10 sm:h-10" />
                 </div>
-                <h2 className="text-3xl sm:text-4xl font-black text-white">Digit</h2>
+                <h2 className="text-3xl sm:text-4xl font-black text-white">Vision</h2>
               </button>
             </div>
           </>

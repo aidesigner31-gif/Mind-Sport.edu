@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { DIFFICULTY_SPECS, getSymbolById } from './data';
 import { CognitiveSymbolIcon } from './CognitiveSymbolIcon';
-import { ChallengeRound, SpeedDigitDifficulty } from './types';
+import { ChallengeRound, SpeedDigitDifficulty, StartSignalStep } from './types';
 
 interface CircularArenaProps {
   round: ChallengeRound | null;
   difficulty: SpeedDigitDifficulty;
   isPaused: boolean;
-  countdown: number | null;
+  countdown: StartSignalStep | null;
   roundElapsedMs: number;
   roundTimeLimitSec: number;
   roundBanner: {
@@ -25,6 +25,8 @@ interface CircularArenaProps {
   smartPhase?: 'flash' | 'active';
   /** Smart Challenge number round progress (e.g. "1" entered out of "12") */
   enteredSequence?: string;
+  /** When set in Competition mode, this player already answered correctly and waits for the opponent */
+  playerCompletedTimeMs?: number | null;
   /** Disables interaction (e.g. for AI Rival side in Competition) */
   interactionDisabled?: boolean;
   /** Accent rim color for Competition left/right player identity */
@@ -46,6 +48,7 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
   correctItemId = null,
   smartPhase = 'active',
   enteredSequence = '',
+  playerCompletedTimeMs = null,
   interactionDisabled = false,
   playerAccent = 'gold',
   sizeVariant = 'large',
@@ -287,13 +290,17 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
 
         {/* Orbiting Targets (Direct Tap / Click Interaction) */}
         {round && countdown === null && !isSmartFlashing && (
-          <div className="absolute inset-0">
+          <div className={`absolute inset-0 transition-opacity duration-200 ${playerCompletedTimeMs !== null && !roundBanner ? 'opacity-45' : 'opacity-100'}`}>
             {round.items.map((item) => {
-              const showReveal = Boolean(roundBanner) && item.isTarget;
+              const showReveal = (Boolean(roundBanner) || playerCompletedTimeMs !== null) && item.isTarget;
               const isStepCorrect = correctItemId === item.id;
               const isWrongTap = wrongItemId === item.id;
               const isClickable =
-                Boolean(onDirectSelectValue) && !interactionDisabled && !isPaused && !roundBanner;
+                Boolean(onDirectSelectValue) &&
+                !interactionDisabled &&
+                playerCompletedTimeMs === null &&
+                !isPaused &&
+                !roundBanner;
 
               return (
                 <button
@@ -373,9 +380,13 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
           <div
             className={`${centerCircleClass} rounded-full flex flex-col items-center justify-center text-center px-2 transition-colors duration-200 ${
-              roundBanner?.tone === 'gold'
+              countdown === 'go'
+                ? 'bg-[#0B1E1A] border-2 border-emerald-400 shadow-[0_0_34px_rgba(16,185,129,0.45)]'
+                : countdown !== null
+                ? 'bg-[#101829] border-2 border-amber-400/80 shadow-[0_0_28px_rgba(245,158,11,0.3)]'
+                : roundBanner?.tone === 'gold'
                 ? 'bg-[#171813] border-2 border-[#F59E0B] shadow-[0_0_36px_rgba(245,158,11,0.45)]'
-                : roundBanner?.tone === 'emerald'
+                : roundBanner?.tone === 'emerald' || (!roundBanner && playerCompletedTimeMs !== null)
                 ? 'bg-[#0B1E1A] border-2 border-emerald-400 shadow-[0_0_32px_rgba(16,185,129,0.4)]'
                 : roundBanner?.tone === 'rose'
                 ? 'bg-[#201118] border-2 border-rose-400 shadow-[0_0_32px_rgba(244,63,94,0.4)]'
@@ -383,14 +394,43 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
             }`}
           >
             {countdown !== null ? (
-              <>
-                <span className="text-[11px] font-medium text-[#FBBF24] tracking-wide mb-0.5">
-                  Get Ready
+              <div className="flex flex-col items-center justify-center gap-2">
+                <div className="flex items-center gap-2" aria-hidden="true">
+                  {[0, 1, 2].map((dotIdx) => {
+                    const isLit =
+                      countdown === 'go'
+                        ? true
+                        : countdown === 'set'
+                        ? dotIdx <= 1
+                        : dotIdx === 0;
+                    const litColor =
+                      countdown === 'go'
+                        ? 'bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.95)]'
+                        : countdown === 'set'
+                        ? 'bg-[#FACC15] shadow-[0_0_10px_rgba(250,204,21,0.9)]'
+                        : 'bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.9)]';
+                    return (
+                      <span
+                        key={dotIdx}
+                        className={`rounded-full transition-all duration-150 ${
+                          isLarge ? 'w-3 h-3' : 'w-2.5 h-2.5'
+                        } ${isLit ? litColor : 'bg-slate-700/80'}`}
+                      />
+                    );
+                  })}
+                </div>
+                <span
+                  className={`font-display font-extrabold tracking-widest uppercase leading-none ${
+                    countdown === 'go'
+                      ? `${isLarge ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'} text-emerald-300`
+                      : countdown === 'set'
+                      ? `${isLarge ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'} text-[#FDE047]`
+                      : `${isLarge ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'} text-amber-300`
+                  }`}
+                >
+                  {countdown === 'go' ? 'GO!' : countdown === 'set' ? 'SET' : 'READY'}
                 </span>
-                <span className="font-display text-5xl font-bold text-white tabular-nums leading-none">
-                  {countdown}
-                </span>
-              </>
+              </div>
             ) : roundBanner ? (
               <>
                 <span
@@ -406,8 +446,17 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
                 >
                   {roundBanner.title}
                 </span>
-                <span className="font-mono-nums text-lg sm:text-xl font-bold text-white tabular-nums leading-none">
+                <span className="font-mono-nums text-base sm:text-lg font-bold text-white tabular-nums leading-tight">
                   {roundBanner.subtitle}
+                </span>
+              </>
+            ) : playerCompletedTimeMs !== null ? (
+              <>
+                <span className="text-[11px] font-semibold text-emerald-300 tracking-wide mb-0.5">
+                  Answered
+                </span>
+                <span className="font-mono-nums text-xl sm:text-2xl font-bold text-white tabular-nums leading-none">
+                  {(playerCompletedTimeMs / 1000).toFixed(2)}s
                 </span>
               </>
             ) : round ? (

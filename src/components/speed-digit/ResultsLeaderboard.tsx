@@ -282,7 +282,7 @@ export const ResultsLeaderboard: React.FC<ResultsLeaderboardProps> = ({
                 Competition Leaderboard
               </h3>
               <p className="text-xs text-slate-400">
-                Top recorded Speed Digit performances ranked by score and response speed
+                Top recorded Vision performances ranked by score and response speed
               </p>
             </div>
           </div>

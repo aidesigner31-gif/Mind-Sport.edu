@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { getSymbolById } from './data';
 import { CognitiveSymbolIcon } from './CognitiveSymbolIcon';
-import { ChallengeRound, PlayerMatchState, SpeedDigitDifficulty } from './types';
+import { ChallengeRound, PlayerMatchState, SpeedDigitDifficulty, StartSignalStep } from './types';
 
 interface SmartCompetitionArenaProps {
   round: ChallengeRound | null;
   difficulty: SpeedDigitDifficulty;
   isPaused: boolean;
-  countdown: number | null;
+  countdown: StartSignalStep | null;
   smartPhase: 'flash' | 'active';
   roundElapsedMs: number;
   roundTimeLimitSec: number;
@@ -25,6 +25,8 @@ interface SmartCompetitionArenaProps {
   opponentType: 'human' | 'ai';
   wrongItemByPlayer: { 1: string | null; 2: string | null };
   correctItemByPlayer: { 1: string | null; 2: string | null };
+  p1DoneTimeMs?: number | null;
+  p2DoneTimeMs?: number | null;
   onDirectSelect: (playerId: 1 | 2, value: string, itemId: string) => void;
 }
 
@@ -54,6 +56,8 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
   opponentType,
   wrongItemByPlayer,
   correctItemByPlayer,
+  p1DoneTimeMs = null,
+  p2DoneTimeMs = null,
   onDirectSelect,
 }) => {
   const leftZoneRef = useRef<HTMLDivElement | null>(null);
@@ -311,14 +315,16 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
   ) => {
     const wrongId = wrongItemByPlayer[playerId];
     const correctId = correctItemByPlayer[playerId];
+    const isPlayerDone =
+      (playerId === 1 ? p1DoneTimeMs !== null : p2DoneTimeMs !== null) && !roundBanner;
     const accentRing =
       playerId === 1 ? 'border-sky-400/50 hover:border-sky-300' : 'border-[#F59E0B]/50 hover:border-[#FACC15]';
 
     return items.map((item) => {
-      const showReveal = Boolean(roundBanner) && item.isTarget;
+      const showReveal = (Boolean(roundBanner) || isPlayerDone) && item.isTarget;
       const isStepCorrect = correctId === item.id;
       const isWrongTap = wrongId === item.id;
-      const isClickable = !disabled && !isPaused && !roundBanner;
+      const isClickable = !disabled && !isPlayerDone && !isPaused && !roundBanner;
 
       return (
         <button
@@ -375,7 +381,13 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
       {/* Dual Competitor HUD Row (Left Player 1 | Right Player 2) */}
       <div className="grid grid-cols-2 gap-3 sm:gap-5">
         {/* Player 1 Left Header Card */}
-        <div className="flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 rounded-xl bg-[#0B1528] border border-sky-400/35">
+        <div
+          className={`flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 rounded-xl bg-[#0B1528] border transition-colors ${
+            p1DoneTimeMs !== null && !roundBanner
+              ? 'border-emerald-400/70'
+              : 'border-sky-400/35'
+          }`}
+        >
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-sky-400/70 bg-sky-950/50 text-sky-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
               {player1.initials}
@@ -385,10 +397,16 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
                 <span className="font-display text-xs sm:text-sm font-semibold text-white truncate">
                   {player1.name}
                 </span>
-                {p1Leading && (
-                  <span className="text-[11px] font-semibold text-[#FBBF24] whitespace-nowrap hidden sm:inline">
-                    · Leader
+                {p1DoneTimeMs !== null && !roundBanner ? (
+                  <span className="text-[11px] font-semibold text-emerald-300 font-mono-nums tabular-nums whitespace-nowrap">
+                    · {(p1DoneTimeMs / 1000).toFixed(2)}s
                   </span>
+                ) : (
+                  p1Leading && (
+                    <span className="text-[11px] font-semibold text-[#FBBF24] whitespace-nowrap hidden sm:inline">
+                      · Leader
+                    </span>
+                  )
                 )}
               </div>
               <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
@@ -428,7 +446,13 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
         </div>
 
         {/* Player 2 Right Header Card */}
-        <div className="flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 rounded-xl bg-[#0B1528] border border-[#F59E0B]/35">
+        <div
+          className={`flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 rounded-xl bg-[#0B1528] border transition-colors ${
+            p2DoneTimeMs !== null && !roundBanner
+              ? 'border-emerald-400/70'
+              : 'border-[#F59E0B]/35'
+          }`}
+        >
           <div className="flex items-center gap-3 shrink-0">
             <div className="text-left">
               <div className="font-display text-xl sm:text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
@@ -463,10 +487,16 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
           <div className="flex items-center gap-2.5 min-w-0 justify-end">
             <div className="min-w-0 text-right">
               <div className="flex items-center justify-end gap-1.5">
-                {p2Leading && (
-                  <span className="text-[11px] font-semibold text-[#FBBF24] whitespace-nowrap hidden sm:inline">
-                    Leader ·
+                {p2DoneTimeMs !== null && !roundBanner ? (
+                  <span className="text-[11px] font-semibold text-emerald-300 font-mono-nums tabular-nums whitespace-nowrap">
+                    {(p2DoneTimeMs / 1000).toFixed(2)}s ·
                   </span>
+                ) : (
+                  p2Leading && (
+                    <span className="text-[11px] font-semibold text-[#FBBF24] whitespace-nowrap hidden sm:inline">
+                      Leader ·
+                    </span>
+                  )
                 )}
                 <span className="font-display text-xs sm:text-sm font-semibold text-white truncate">
                   {player2.name}
@@ -495,7 +525,24 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
               'radial-gradient(circle at 28% 50%, rgba(56, 189, 248, 0.06) 0%, rgba(7, 16, 34, 0) 68%)',
           }}
         >
-          {showActiveItems && renderPlayerNodes(1, leftNodeRefs.current, false)}
+          <div
+            className={`absolute inset-0 transition-opacity duration-200 ${
+              p1DoneTimeMs !== null && !roundBanner ? 'opacity-35' : 'opacity-100'
+            }`}
+          >
+            {showActiveItems && renderPlayerNodes(1, leftNodeRefs.current, false)}
+          </div>
+
+          {p1DoneTimeMs !== null && !roundBanner && (
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center pr-16 sm:pr-24">
+              <div className="px-4 py-2.5 rounded-xl bg-[#0B1E1A]/90 border border-emerald-400/75 text-center shadow-[0_0_24px_rgba(16,185,129,0.28)]">
+                <div className="text-[11px] font-semibold text-emerald-300">Answered</div>
+                <div className="font-mono-nums text-lg font-bold text-white tabular-nums">
+                  {(p1DoneTimeMs / 1000).toFixed(2)}s
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* RIGHT PLAYER 2 ZONE */}
@@ -508,8 +555,25 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
               'radial-gradient(circle at 72% 50%, rgba(245, 158, 11, 0.06) 0%, rgba(7, 16, 34, 0) 68%)',
           }}
         >
-          {showActiveItems &&
-            renderPlayerNodes(2, rightNodeRefs.current, opponentType === 'ai')}
+          <div
+            className={`absolute inset-0 transition-opacity duration-200 ${
+              p2DoneTimeMs !== null && !roundBanner ? 'opacity-35' : 'opacity-100'
+            }`}
+          >
+            {showActiveItems &&
+              renderPlayerNodes(2, rightNodeRefs.current, opponentType === 'ai')}
+          </div>
+
+          {p2DoneTimeMs !== null && !roundBanner && (
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center pl-16 sm:pl-24">
+              <div className="px-4 py-2.5 rounded-xl bg-[#0B1E1A]/90 border border-emerald-400/75 text-center shadow-[0_0_24px_rgba(16,185,129,0.28)]">
+                <div className="text-[11px] font-semibold text-emerald-300">Answered</div>
+                <div className="font-mono-nums text-lg font-bold text-white tabular-nums">
+                  {(p2DoneTimeMs / 1000).toFixed(2)}s
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Vertical Golden Divider Line connecting into the Shared Central Circle */}
@@ -522,7 +586,11 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
         <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
           <div
             className={`relative w-32 h-32 sm:w-40 sm:h-40 md:w-44 md:h-44 rounded-full flex flex-col items-center justify-center text-center px-3 transition-colors duration-200 ${
-              roundBanner?.tone === 'gold'
+              countdown === 'go'
+                ? 'bg-[#0B1E1A] border-2 border-emerald-400 shadow-[0_0_46px_rgba(6,13,31,0.98),0_0_34px_rgba(16,185,129,0.45)]'
+                : countdown !== null
+                ? 'bg-[#101829] border-2 border-amber-400/80 shadow-[0_0_46px_rgba(6,13,31,0.98),0_0_28px_rgba(245,158,11,0.3)]'
+                : roundBanner?.tone === 'gold'
                 ? 'bg-[#171813] border-2 border-[#F59E0B] shadow-[0_0_46px_rgba(6,13,31,0.98),0_0_32px_rgba(245,158,11,0.45)]'
                 : roundBanner?.tone === 'emerald'
                 ? 'bg-[#0B1E1A] border-2 border-emerald-400 shadow-[0_0_46px_rgba(6,13,31,0.98),0_0_30px_rgba(16,185,129,0.4)]'
@@ -569,14 +637,43 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
             )}
 
             {countdown !== null ? (
-              <>
-                <span className="text-[11px] font-medium text-[#FBBF24] tracking-wide mb-0.5">
-                  Get Ready
+              <div className="flex flex-col items-center justify-center gap-2.5">
+                <div className="flex items-center gap-2" aria-hidden="true">
+                  {[0, 1, 2].map((dotIdx) => {
+                    const isLit =
+                      countdown === 'go'
+                        ? true
+                        : countdown === 'set'
+                        ? dotIdx <= 1
+                        : dotIdx === 0;
+                    const litColor =
+                      countdown === 'go'
+                        ? 'bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.95)]'
+                        : countdown === 'set'
+                        ? 'bg-[#FACC15] shadow-[0_0_10px_rgba(250,204,21,0.9)]'
+                        : 'bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.9)]';
+                    return (
+                      <span
+                        key={dotIdx}
+                        className={`w-3 h-3 rounded-full transition-all duration-150 ${
+                          isLit ? litColor : 'bg-slate-700/80'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+                <span
+                  className={`font-display font-extrabold tracking-widest uppercase leading-none ${
+                    countdown === 'go'
+                      ? 'text-3xl sm:text-4xl text-emerald-300'
+                      : countdown === 'set'
+                      ? 'text-2xl sm:text-3xl text-[#FDE047]'
+                      : 'text-xl sm:text-2xl text-amber-300'
+                  }`}
+                >
+                  {countdown === 'go' ? 'GO!' : countdown === 'set' ? 'SET' : 'READY'}
                 </span>
-                <span className="font-display text-5xl sm:text-6xl font-bold text-white tabular-nums leading-none">
-                  {countdown}
-                </span>
-              </>
+              </div>
             ) : roundBanner ? (
               <>
                 <span
