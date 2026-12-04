@@ -223,33 +223,29 @@ export const SinglePlayerGame: React.FC<SinglePlayerGameProps> = ({ theme, onBac
     if (timerRef.current) clearInterval(timerRef.current);
 
     if (userInputDigits.trim() === currentQ.answer.trim()) {
-      // Correct Punch!
       const newCombo = combo + 1;
       setCombo(newCombo);
       setMaxCombo((prev) => Math.max(prev, newCombo));
       setScore((prev) => prev + 100 * newCombo + Math.round(timeRemaining * 10));
       setCorrectCount((prev) => prev + 1);
-      setFlashStatus('correct');
-      soundEngine.playCorrectSound(newCombo);
+      soundEngine.playPunchImpact(0.75);
 
       setTimeout(() => {
         advanceToNextQuestion();
-      }, 800);
+      }, 650);
     } else {
-      // Wrong Punch!
       handleWrongAnswer('INCORRECT ANSWER');
     }
   };
 
-  const handleWrongAnswer = (reason: string) => {
+  const handleWrongAnswer = (_reason: string) => {
     setCombo(0);
     setWrongCount((prev) => prev + 1);
-    setFlashStatus('wrong');
-    soundEngine.playWrongSound();
+    soundEngine.playPunchImpact(0.75);
 
     setTimeout(() => {
       advanceToNextQuestion();
-    }, 1000);
+    }, 650);
   };
 
   const advanceToNextQuestion = () => {

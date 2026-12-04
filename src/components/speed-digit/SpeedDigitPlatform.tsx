@@ -90,7 +90,7 @@ const CATEGORY_CARDS: {
     title: 'Smart Challenge',
     subtitle: 'Flash memory & free motion',
     description:
-      'A target number or shape flashes then vanishes. Choose Numbers only, Shapes only, or Mixed inside the same circular arena.',
+      'A target number or shape flashes then vanishes. Play Single in the circular arena or Competition with a shared center and free-moving targets across Numbers, Shapes, or Mixed.',
   },
 ];
 
@@ -1786,171 +1786,63 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
         )}
 
         {/* ============================================================
-            VIEW 3A: SINGLE PLAYER ARENA — ONE UNIFIED DIRECT-TAP SCREEN
+            VIEW 3A: SINGLE PLAYER ARENA — CLEAN DISTRACTION-FREE CIRCLE
            ============================================================ */}
-        {view === 'playing' && mode === 'single' && (() => {
-          const remainingSec = Math.max(0, spec.roundTimeSec - roundElapsedMs / 1000);
-          const isTimeLow = remainingSec <= 3 && countdown === null && !roundBanner;
-          const accuracyPct =
-            player1.attemptsCount > 0
-              ? Math.round((player1.correctCount / player1.attemptsCount) * 100)
-              : 100;
-
-          return (
-            <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex-1 flex flex-col justify-between gap-2">
-              {/* Compact Single-Row Command & Telemetry HUD */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-slate-800/90">
-                <div>
-                  <h2 className="font-display text-lg sm:text-xl font-bold text-white leading-tight">
-                    {categoryTitle}
-                  </h2>
-                  <div className="text-xs text-slate-400 flex items-center gap-2 font-mono-nums tabular-nums">
-                    <span>Single</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="capitalize">{difficulty}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      Round {currentRoundNum} / {totalRounds}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Live Timer, Score, Accuracy & Streak */}
-                <div className="flex items-center gap-5 sm:gap-7">
-                  <div>
-                    <div className="text-[11px] font-medium text-slate-400">Timer</div>
-                    <div
-                      className={`font-mono-nums text-xl sm:text-2xl font-bold tabular-nums leading-tight ${
-                        isTimeLow && !isSmartFlashing ? 'text-[#F97316]' : 'text-white'
+        {view === 'playing' && mode === 'single' && (
+          <div className="w-full max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex-1 flex flex-col items-center justify-center gap-4">
+            {category === 'smart' && (
+              <div
+                role="group"
+                aria-label="Smart Challenge Mode"
+                className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0B1528] border border-slate-800"
+              >
+                {SMART_MODE_TABS.map((tab) => {
+                  const active = smartModule === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        if (smartModule !== tab.id) {
+                          startMatch({ category: 'smart', mode: 'single', smartModule: tab.id });
+                        }
+                      }}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                        active
+                          ? 'bg-[#EAB308] text-[#060D1F]'
+                          : 'text-slate-300 hover:text-white hover:bg-[#11203B]'
                       }`}
                     >
-                      {countdown !== null || isSmartFlashing
-                        ? `${spec.roundTimeSec.toFixed(1)}s`
-                        : `${remainingSec.toFixed(1)}s`}
-                    </div>
-                  </div>
-                  <div className="h-8 w-px bg-slate-800" aria-hidden="true" />
-                  <div>
-                    <div className="text-[11px] font-medium text-slate-400">Score</div>
-                    <div className="font-display text-xl sm:text-2xl font-bold text-[#FDE047] tabular-nums leading-tight">
-                      {player1.score}
-                    </div>
-                  </div>
-                  <div className="h-8 w-px bg-slate-800 hidden sm:block" aria-hidden="true" />
-                  <div className="hidden sm:block">
-                    <div className="text-[11px] font-medium text-slate-400">Accuracy</div>
-                    <div className="font-mono-nums text-xl font-bold text-slate-200 tabular-nums leading-tight">
-                      {accuracyPct}%
-                    </div>
-                  </div>
-                  <div className="h-8 w-px bg-slate-800 hidden md:block" aria-hidden="true" />
-                  <div className="hidden md:block">
-                    <div className="text-[11px] font-medium text-slate-400">Streak</div>
-                    <div className="font-mono-nums text-xl font-bold text-white tabular-nums leading-tight">
-                      {player1.streak}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Match Controls */}
-                <div className="flex flex-wrap items-center gap-2">
-                  {category === 'smart' && (
-                    <div
-                      role="group"
-                      aria-label="Smart Challenge Mode"
-                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0B1528] border border-slate-800"
-                    >
-                      {SMART_MODE_TABS.map((tab) => {
-                        const active = smartModule === tab.id;
-                        return (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => {
-                              if (smartModule !== tab.id) {
-                                startMatch({ category: 'smart', mode: 'single', smartModule: tab.id });
-                              }
-                            }}
-                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                              active
-                                ? 'bg-[#EAB308] text-[#060D1F]'
-                                : 'text-slate-300 hover:text-white hover:bg-[#11203B]'
-                            }`}
-                          >
-                            {tab.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => startMatch({ mode: 'competition' })}
-                    className="px-3 py-1.5 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 hover:border-[#EAB308]/50 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <Users className="w-3.5 h-3.5 text-[#EAB308]" />
-                    <span>Competition</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsPaused((p) => !p)}
-                    className="px-3 py-1.5 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-                    <span>{isPaused ? 'Resume' : 'Pause'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => startMatch()}
-                    className="px-3 py-1.5 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Restart</span>
-                  </button>
-                </div>
+                      {tab.label}
+                    </button>
+                  );
+                })}
               </div>
+            )}
 
-              {/* Centered Single-Screen Interactive Circular Arena — Unified Format */}
-              <div className="flex-1 flex flex-col items-center justify-center gap-2.5">
-                <p className="text-xs sm:text-sm font-semibold text-[#FBBF24] text-center">
-                  {activeRound?.category === 'smart'
-                    ? isSmartFlashing
-                      ? activeRound.smartKind === 'number'
-                        ? 'Memorize the flashed number before it disappears'
-                        : 'Memorize the flashed shape before it disappears'
-                      : activeRound.instruction
-                    : activeRound?.instruction || 'Find and tap the target directly on the circle'}
-                </p>
-
-                <CircularArena
-                  round={activeRound}
-                  difficulty={difficulty}
-                  isPaused={isPaused}
-                  countdown={countdown}
-                  smartPhase={activeRound?.category === 'smart' ? smartPhase : 'active'}
-                  enteredSequence={player1.inputValue}
-                  roundElapsedMs={roundElapsedMs}
-                  roundTimeLimitSec={spec.roundTimeSec}
-                  roundBanner={roundBanner}
-                  sizeVariant="large"
-                  playerAccent="gold"
-                  wrongItemId={wrongItemByPlayer[1]}
-                  correctItemId={correctItemByPlayer[1]}
-                  onDirectSelectValue={(val, itemId) => handleDirectTap(1, val, itemId)}
-                />
-              </div>
-            </div>
-          );
-        })()}
+            <CircularArena
+              round={activeRound}
+              difficulty={difficulty}
+              isPaused={isPaused}
+              countdown={countdown}
+              smartPhase={activeRound?.category === 'smart' ? smartPhase : 'active'}
+              enteredSequence={player1.inputValue}
+              roundElapsedMs={roundElapsedMs}
+              roundTimeLimitSec={spec.roundTimeSec}
+              roundBanner={roundBanner}
+              sizeVariant="large"
+              playerAccent="gold"
+              wrongItemId={wrongItemByPlayer[1]}
+              correctItemId={correctItemByPlayer[1]}
+              onDirectSelectValue={(val, itemId) => handleDirectTap(1, val, itemId)}
+            />
+          </div>
+        )}
 
         {/* ============================================================
-            VIEW 3B: TWO-PLAYER COMPETITION — DUAL DIRECT-TAP CIRCLES
+            VIEW 3B: TWO-PLAYER COMPETITION — CLEAN DISTRACTION-FREE ARENA
            ============================================================ */}
         {view === 'playing' && mode === 'competition' && (() => {
-          const totalMatchPts = player1.score + player2.score;
-          const p1SharePct =
-            totalMatchPts > 0 ? Math.round((player1.score / totalMatchPts) * 100) : 50;
-          const remainingSec = Math.max(0, spec.roundTimeSec - roundElapsedMs / 1000);
           const p1Acc =
             player1.attemptsCount > 0
               ? Math.round((player1.correctCount / player1.attemptsCount) * 100)
@@ -1961,118 +1853,42 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
               : 100;
 
           return (
-            <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex-1 flex flex-col justify-between gap-3">
-              {/* Competition Header Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-2.5 border-b border-slate-800/80">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h2 className="font-display text-lg sm:text-xl font-bold text-white">
-                    {categoryTitle} · Competition
-                  </h2>
-                  <span aria-hidden="true" className="text-slate-600 hidden sm:inline">
-                    |
-                  </span>
-                  <div className="text-xs text-slate-400 flex items-center gap-2 font-mono-nums tabular-nums">
-                    <span className="text-[#FDE047] font-semibold">
-                      Round {currentRoundNum} / {totalRounds}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="capitalize">{difficulty}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>
-                      {countdown !== null || isSmartFlashing
-                        ? `${spec.roundTimeSec.toFixed(1)}s`
-                        : `${remainingSec.toFixed(1)}s left`}
-                    </span>
+            <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex-1 flex flex-col justify-center gap-3">
+              {category === 'smart' && (
+                <div className="flex items-center justify-center">
+                  <div
+                    role="group"
+                    aria-label="Smart Challenge Mode"
+                    className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0B1528] border border-slate-800"
+                  >
+                    {SMART_MODE_TABS.map((tab) => {
+                      const active = smartModule === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => {
+                            if (smartModule !== tab.id) {
+                              startMatch({
+                                category: 'smart',
+                                mode: 'competition',
+                                smartModule: tab.id,
+                              });
+                            }
+                          }}
+                          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                            active
+                              ? 'bg-[#EAB308] text-[#060D1F]'
+                              : 'text-slate-300 hover:text-white hover:bg-[#11203B]'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {category === 'smart' && (
-                    <div
-                      role="group"
-                      aria-label="Smart Challenge Mode"
-                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0B1528] border border-slate-800"
-                    >
-                      {SMART_MODE_TABS.map((tab) => {
-                        const active = smartModule === tab.id;
-                        return (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => {
-                              if (smartModule !== tab.id) {
-                                startMatch({
-                                  category: 'smart',
-                                  mode: 'competition',
-                                  smartModule: tab.id,
-                                });
-                              }
-                            }}
-                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                              active
-                                ? 'bg-[#EAB308] text-[#060D1F]'
-                                : 'text-slate-300 hover:text-white hover:bg-[#11203B]'
-                            }`}
-                          >
-                            {tab.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => startMatch({ mode: 'single' })}
-                    className="px-3 py-1.5 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 hover:border-[#EAB308]/50 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <User className="w-3.5 h-3.5 text-[#EAB308]" />
-                    <span>Single</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsPaused((p) => !p)}
-                    className="px-3 py-1.5 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-                    <span>{isPaused ? 'Resume' : 'Pause'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => startMatch()}
-                    className="px-3 py-1.5 rounded-xl bg-[#0B1528] hover:bg-[#11203B] border border-slate-700 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Restart</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Head-to-Head Score Balance Strip */}
-              <div className="w-full max-w-3xl mx-auto flex flex-col gap-1">
-                <div className="flex items-center justify-between text-xs font-mono-nums tabular-nums">
-                  <span className="font-semibold text-sky-300">
-                    {player1.name}: <strong className="text-white text-sm">{player1.score}</strong>
-                  </span>
-                  <span className="text-[#FBBF24] font-body font-medium hidden sm:inline">
-                    {activeRound?.category === 'smart' && isSmartFlashing
-                      ? 'Memorize the flashed target before it disappears'
-                      : activeRound?.instruction || 'Both players answer before time runs out'}
-                  </span>
-                  <span className="font-semibold text-[#FBBF24]">
-                    <strong className="text-white text-sm">{player2.score}</strong> : {player2.name}
-                  </span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden flex">
-                  <div
-                    className="h-full bg-sky-400 transition-[width] duration-300"
-                    style={{ width: `${p1SharePct}%` }}
-                  />
-                  <div
-                    className="h-full bg-[#F59E0B] transition-[width] duration-300"
-                    style={{ width: `${100 - p1SharePct}%` }}
-                  />
-                </div>
-              </div>
+              )}
 
               {/* Competition Arena: Shared Center Free-Motion Arena for Smart Challenge; Dual Circular Arenas for Number & Image */}
               {category === 'smart' ? (
@@ -2100,139 +1916,85 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                 />
               ) : (
                 <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 xl:gap-10 items-center">
-                {/* LEFT PLAYER ARENA */}
-                <section
-                  aria-label={`${player1.name} Arena`}
-                  className="flex flex-col items-center justify-center gap-3 w-full"
-                >
-                  <div
-                    className={`w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border transition-colors ${
-                      roundSubmissions[1] !== null && !roundBanner
-                        ? 'border-emerald-400/70'
-                        : 'border-sky-400/35'
-                    }`}
+                  {/* LEFT PLAYER ARENA */}
+                  <section
+                    aria-label={`${player1.name} Arena`}
+                    className="flex flex-col items-center justify-center gap-3 w-full"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-full border-2 border-sky-400/70 bg-sky-950/50 text-sky-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
+                    <div
+                      className={`px-4 py-1.5 rounded-xl bg-[#0B1528] border flex items-center gap-2.5 transition-colors ${
+                        roundSubmissions[1] !== null && !roundBanner
+                          ? 'border-emerald-400/70'
+                          : 'border-sky-400/35'
+                      }`}
+                    >
+                      <div className="w-7 h-7 rounded-full border-2 border-sky-400/70 bg-sky-950/50 text-sky-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
                         {player1.initials}
                       </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-display text-sm font-semibold text-white truncate">
-                            {player1.name}
-                          </span>
-                          {roundSubmissions[1] !== null && !roundBanner ? (
-                            <span className="text-xs font-semibold text-emerald-300 font-mono-nums tabular-nums whitespace-nowrap">
-                              · {(roundSubmissions[1] / 1000).toFixed(2)}s
-                            </span>
-                          ) : (
-                            p1Leading && (
-                              <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
-                                · Leader
-                              </span>
-                            )
-                          )}
-                        </div>
-                        <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
-                          Wins {player1.roundsWon} · Acc {p1Acc}%
-                        </div>
-                      </div>
+                      <span className="font-display text-sm font-semibold text-white truncate">
+                        {player1.name}
+                      </span>
                     </div>
-                    <div className="text-right shrink-0">
-                      <div className="font-display text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
-                        {player1.score}
-                      </div>
-                      <div className="text-[11px] text-sky-300 mt-0.5">Left Arena</div>
-                    </div>
-                  </div>
 
-                  <CircularArena
-                    round={activeRound}
-                    difficulty={difficulty}
-                    isPaused={isPaused}
-                    countdown={countdown}
-                    smartPhase={activeRound?.category === 'smart' ? smartPhase : 'active'}
-                    enteredSequence={player1.inputValue}
-                    roundElapsedMs={roundElapsedMs}
-                    roundTimeLimitSec={spec.roundTimeSec}
-                    roundBanner={roundBanner}
-                    sizeVariant="competition"
-                    playerAccent="sky"
-                    playerCompletedTimeMs={roundSubmissions[1]}
-                    wrongItemId={wrongItemByPlayer[1]}
-                    correctItemId={correctItemByPlayer[1]}
-                    onDirectSelectValue={(val, itemId) => handleDirectTap(1, val, itemId)}
-                  />
-                </section>
+                    <CircularArena
+                      round={activeRound}
+                      difficulty={difficulty}
+                      isPaused={isPaused}
+                      countdown={countdown}
+                      smartPhase={activeRound?.category === 'smart' ? smartPhase : 'active'}
+                      enteredSequence={player1.inputValue}
+                      roundElapsedMs={roundElapsedMs}
+                      roundTimeLimitSec={spec.roundTimeSec}
+                      roundBanner={roundBanner}
+                      sizeVariant="competition"
+                      playerAccent="sky"
+                      playerCompletedTimeMs={roundSubmissions[1]}
+                      wrongItemId={wrongItemByPlayer[1]}
+                      correctItemId={correctItemByPlayer[1]}
+                      onDirectSelectValue={(val, itemId) => handleDirectTap(1, val, itemId)}
+                    />
+                  </section>
 
-                {/* RIGHT PLAYER ARENA */}
-                <section
-                  aria-label={`${player2.name} Arena`}
-                  className="flex flex-col items-center justify-center gap-3 w-full"
-                >
-                  <div
-                    className={`w-full max-w-[460px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-[#0B1528] border transition-colors ${
-                      roundSubmissions[2] !== null && !roundBanner
-                        ? 'border-emerald-400/70'
-                        : 'border-[#F59E0B]/35'
-                    }`}
+                  {/* RIGHT PLAYER ARENA */}
+                  <section
+                    aria-label={`${player2.name} Arena`}
+                    className="flex flex-col items-center justify-center gap-3 w-full"
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-9 h-9 rounded-full border-2 border-[#F59E0B]/70 bg-amber-950/40 text-amber-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
+                    <div
+                      className={`px-4 py-1.5 rounded-xl bg-[#0B1528] border flex items-center gap-2.5 transition-colors ${
+                        roundSubmissions[2] !== null && !roundBanner
+                          ? 'border-emerald-400/70'
+                          : 'border-[#F59E0B]/35'
+                      }`}
+                    >
+                      <div className="w-7 h-7 rounded-full border-2 border-[#F59E0B]/70 bg-amber-950/40 text-amber-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
                         {player2.initials}
                       </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-display text-sm font-semibold text-white truncate">
-                            {player2.name}
-                          </span>
-                          {roundSubmissions[2] !== null && !roundBanner ? (
-                            <span className="text-xs font-semibold text-emerald-300 font-mono-nums tabular-nums whitespace-nowrap">
-                              · {(roundSubmissions[2] / 1000).toFixed(2)}s
-                            </span>
-                          ) : (
-                            p2Leading && (
-                              <span className="text-xs font-semibold text-[#FBBF24] whitespace-nowrap">
-                                · Leader
-                              </span>
-                            )
-                          )}
-                        </div>
-                        <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
-                          Wins {player2.roundsWon} · Acc {p2Acc}%
-                        </div>
-                      </div>
+                      <span className="font-display text-sm font-semibold text-white truncate">
+                        {player2.name}
+                      </span>
                     </div>
-                    <div className="text-right shrink-0">
-                      <div className="font-display text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
-                        {player2.score}
-                      </div>
-                      <div className="text-[11px] text-[#FBBF24] mt-0.5">
-                        {opponentType === 'ai' ? 'AI Rival' : 'Right Arena'}
-                      </div>
-                    </div>
-                  </div>
 
-                  <CircularArena
-                    round={activeRound}
-                    difficulty={difficulty}
-                    isPaused={isPaused}
-                    countdown={countdown}
-                    smartPhase={activeRound?.category === 'smart' ? smartPhase : 'active'}
-                    enteredSequence={player2.inputValue}
-                    roundElapsedMs={roundElapsedMs}
-                    roundTimeLimitSec={spec.roundTimeSec}
-                    roundBanner={roundBanner}
-                    sizeVariant="competition"
-                    playerAccent="amber"
-                    playerCompletedTimeMs={roundSubmissions[2]}
-                    wrongItemId={wrongItemByPlayer[2]}
-                    correctItemId={correctItemByPlayer[2]}
-                    interactionDisabled={opponentType === 'ai'}
-                    onDirectSelectValue={(val, itemId) => handleDirectTap(2, val, itemId)}
-                  />
-                </section>
-              </div>
+                    <CircularArena
+                      round={activeRound}
+                      difficulty={difficulty}
+                      isPaused={isPaused}
+                      countdown={countdown}
+                      smartPhase={activeRound?.category === 'smart' ? smartPhase : 'active'}
+                      enteredSequence={player2.inputValue}
+                      roundElapsedMs={roundElapsedMs}
+                      roundTimeLimitSec={spec.roundTimeSec}
+                      roundBanner={roundBanner}
+                      sizeVariant="competition"
+                      playerAccent="amber"
+                      playerCompletedTimeMs={roundSubmissions[2]}
+                      wrongItemId={wrongItemByPlayer[2]}
+                      correctItemId={correctItemByPlayer[2]}
+                      interactionDisabled={opponentType === 'ai'}
+                      onDirectSelectValue={(val, itemId) => handleDirectTap(2, val, itemId)}
+                    />
+                  </section>
+                </div>
               )}
             </div>
           );

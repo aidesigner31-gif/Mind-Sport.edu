@@ -446,15 +446,15 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
       setP1Submitted(true);
       setP1TotalTime((t) => t + elapsed);
 
+      try {
+        soundEngine.playPunchImpact(0.75);
+      } catch (e) {
+        console.error(e);
+      }
       if (isCorr) {
         setP1Combo((prev) => {
           const newCombo = prev + 1;
           setP1Score((s) => s + 200 + newCombo * 25);
-          try {
-            soundEngine.playCorrectSound(newCombo);
-          } catch (e) {
-            console.error(e);
-          }
           return newCombo;
         });
         setP1CorrectCount((c) => c + 1);
@@ -463,11 +463,6 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
         setP1Combo(0);
         setP1WrongCount((w) => w + 1);
         setP1LastResult('wrong');
-        try {
-          soundEngine.playWrongSound();
-        } catch (e) {
-          console.error(e);
-        }
       }
     } else {
       // Player 2 or Bot
@@ -478,15 +473,15 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
       setP2Submitted(true);
       setP2TotalTime((t) => t + elapsed);
 
+      try {
+        soundEngine.playPunchImpact(0.75);
+      } catch (e) {
+        console.error(e);
+      }
       if (isCorr) {
         setP2Combo((prev) => {
           const newCombo = prev + 1;
           setP2Score((s) => s + 200 + newCombo * 25);
-          try {
-            soundEngine.playCorrectSound(newCombo);
-          } catch (e) {
-            console.error(e);
-          }
           return newCombo;
         });
         setP2CorrectCount((c) => c + 1);
@@ -495,11 +490,6 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
         setP2Combo(0);
         setP2WrongCount((w) => w + 1);
         setP2LastResult('wrong');
-        try {
-          soundEngine.playWrongSound();
-        } catch (e) {
-          console.error(e);
-        }
       }
     }
 
@@ -1161,23 +1151,6 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
                       {item.digit}
                     </button>
                   ))}
-
-                  {/* Result Overlay on P1 side upon round end */}
-                  {p1Submitted && (
-                    <div className="absolute top-2 left-2 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/95 border border-white/20 text-xs font-bold shadow">
-                      {p1LastResult === 'correct' ? (
-                        <>
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                          <span className="text-emerald-300">أحسنت! صحيح</span>
-                        </>
-                      ) : (
-                        <>
-                          <XCircle className="w-4 h-4 text-rose-400" />
-                          <span className="text-rose-300">إجابة خاطئة</span>
-                        </>
-                      )}
-                    </div>
-                  )}
                 </div>
 
                 {/* P1 Bottom Utility Buttons (Clear / Backspace / Submit) */}
@@ -1260,23 +1233,6 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
                       {item.digit}
                     </button>
                   ))}
-
-                  {/* Result Overlay on P2 side upon round end */}
-                  {p2Submitted && (
-                    <div className="absolute top-2 right-2 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/95 border border-white/20 text-xs font-bold shadow">
-                      {p2LastResult === 'correct' ? (
-                        <>
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                          <span className="text-emerald-300">أحسنت! صحيح</span>
-                        </>
-                      ) : (
-                        <>
-                          <XCircle className="w-4 h-4 text-rose-400" />
-                          <span className="text-rose-300">إجابة خاطئة</span>
-                        </>
-                      )}
-                    </div>
-                  )}
                 </div>
 
                 {/* P2 Bottom Utility Buttons (Clear / Backspace / Submit) */}

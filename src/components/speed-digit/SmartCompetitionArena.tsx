@@ -170,7 +170,17 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
 
     leftBodiesRef.current = seedSide(leftZoneRef.current, 'left', leftNodeRefs.current);
     rightBodiesRef.current = seedSide(rightZoneRef.current, 'right', rightNodeRefs.current);
-  }, [round?.roundNumber, round?.targetValue, smartPhase, baseSpeedPx, reducedMotion]);
+  }, [
+    round?.roundNumber,
+    round?.targetValue,
+    round?.smartKind,
+    round?.smartModule,
+    round?.items?.[0]?.id,
+    countdown,
+    smartPhase,
+    baseSpeedPx,
+    reducedMotion,
+  ]);
 
   // Continuous 60fps dual-side free motion with wall bounce, central-circle deflection & soft separation
   useEffect(() => {
@@ -378,93 +388,59 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
 
   return (
     <div className="w-full flex-1 flex flex-col gap-3 select-none touch-none">
-      {/* Dual Competitor HUD Row (Left Player 1 | Right Player 2) */}
+      {/* Minimal Competitor Name Row (Left Player 1 | Right Player 2) */}
       <div className="grid grid-cols-2 gap-3 sm:gap-5">
-        {/* Player 1 Left Header Card */}
+        {/* Player 1 Left Header */}
         <div
-          className={`flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 rounded-xl bg-[#0B1528] border transition-colors ${
+          className={`flex items-center justify-between gap-2 px-3 sm:px-4 py-2 rounded-xl bg-[#0B1528] border transition-colors ${
             p1DoneTimeMs !== null && !roundBanner
               ? 'border-emerald-400/70'
               : 'border-sky-400/35'
           }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-sky-400/70 bg-sky-950/50 text-sky-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-sky-400/70 bg-sky-950/50 text-sky-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
               {player1.initials}
             </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-display text-xs sm:text-sm font-semibold text-white truncate">
-                  {player1.name}
-                </span>
-                {p1DoneTimeMs !== null && !roundBanner ? (
-                  <span className="text-[11px] font-semibold text-emerald-300 font-mono-nums tabular-nums whitespace-nowrap">
-                    · {(p1DoneTimeMs / 1000).toFixed(2)}s
-                  </span>
-                ) : (
-                  p1Leading && (
-                    <span className="text-[11px] font-semibold text-[#FBBF24] whitespace-nowrap hidden sm:inline">
-                      · Leader
-                    </span>
-                  )
-                )}
-              </div>
-              <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
-                Wins {player1.roundsWon} · Acc {p1Acc}%
-              </div>
-            </div>
+            <span className="font-display text-xs sm:text-sm font-semibold text-white truncate">
+              {player1.name}
+            </span>
           </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            {/* Player 1 independent digit sequence slots */}
-            {showActiveItems && isNumberRound && targetDigitsCount > 1 && !roundBanner && (
-              <div className="hidden sm:flex items-center gap-1.5">
-                {Array.from({ length: targetDigitsCount }).map((_, idx) => {
-                  const digit = player1.inputValue[idx];
-                  return (
-                    <span
-                      key={idx}
-                      className={`w-7 h-7 rounded-full flex items-center justify-center font-display text-sm font-bold tabular-nums border ${
-                        digit
-                          ? 'bg-[#0C251D] border-emerald-400 text-emerald-300'
-                          : 'bg-[#071022] border-sky-400/40 text-slate-500'
-                      }`}
-                    >
-                      {digit ?? '·'}
-                    </span>
-                  );
-                })}
-              </div>
-            )}
-            <div className="text-right">
-              <div className="font-display text-xl sm:text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
-                {player1.score}
-              </div>
-              <div className="text-[10px] sm:text-[11px] text-sky-300 mt-0.5">Left</div>
+          {/* Player 1 independent digit sequence slots */}
+          {showActiveItems && isNumberRound && targetDigitsCount > 1 && !roundBanner && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              {Array.from({ length: targetDigitsCount }).map((_, idx) => {
+                const digit = player1.inputValue[idx];
+                return (
+                  <span
+                    key={idx}
+                    className={`w-7 h-7 rounded-full flex items-center justify-center font-display text-sm font-bold tabular-nums border ${
+                      digit
+                        ? 'bg-[#0C251D] border-emerald-400 text-emerald-300'
+                        : 'bg-[#071022] border-sky-400/40 text-slate-500'
+                    }`}
+                  >
+                    {digit ?? '·'}
+                  </span>
+                );
+              })}
             </div>
-          </div>
+          )}
         </div>
 
-        {/* Player 2 Right Header Card */}
+        {/* Player 2 Right Header */}
         <div
-          className={`flex items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 rounded-xl bg-[#0B1528] border transition-colors ${
+          className={`flex items-center justify-between gap-2 px-3 sm:px-4 py-2 rounded-xl bg-[#0B1528] border transition-colors ${
             p2DoneTimeMs !== null && !roundBanner
               ? 'border-emerald-400/70'
               : 'border-[#F59E0B]/35'
           }`}
         >
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="text-left">
-              <div className="font-display text-xl sm:text-2xl font-bold text-[#FDE047] tabular-nums leading-none">
-                {player2.score}
-              </div>
-              <div className="text-[10px] sm:text-[11px] text-[#FBBF24] mt-0.5">
-                {opponentType === 'ai' ? 'AI Rival' : 'Right'}
-              </div>
-            </div>
-            {/* Player 2 independent digit sequence slots */}
+          {/* Player 2 independent digit sequence slots */}
+          <div className="flex items-center gap-1.5 shrink-0">
             {showActiveItems && isNumberRound && targetDigitsCount > 1 && !roundBanner && (
-              <div className="hidden sm:flex items-center gap-1.5">
+              <>
                 {Array.from({ length: targetDigitsCount }).map((_, idx) => {
                   const digit = player2.inputValue[idx];
                   return (
@@ -480,33 +456,15 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
                     </span>
                   );
                 })}
-              </div>
+              </>
             )}
           </div>
 
           <div className="flex items-center gap-2.5 min-w-0 justify-end">
-            <div className="min-w-0 text-right">
-              <div className="flex items-center justify-end gap-1.5">
-                {p2DoneTimeMs !== null && !roundBanner ? (
-                  <span className="text-[11px] font-semibold text-emerald-300 font-mono-nums tabular-nums whitespace-nowrap">
-                    {(p2DoneTimeMs / 1000).toFixed(2)}s ·
-                  </span>
-                ) : (
-                  p2Leading && (
-                    <span className="text-[11px] font-semibold text-[#FBBF24] whitespace-nowrap hidden sm:inline">
-                      Leader ·
-                    </span>
-                  )
-                )}
-                <span className="font-display text-xs sm:text-sm font-semibold text-white truncate">
-                  {player2.name}
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-400 font-mono-nums tabular-nums">
-                Wins {player2.roundsWon} · Acc {p2Acc}%
-              </div>
-            </div>
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-[#F59E0B]/70 bg-amber-950/40 text-amber-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
+            <span className="font-display text-xs sm:text-sm font-semibold text-white truncate">
+              {player2.name}
+            </span>
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-[#F59E0B]/70 bg-amber-950/40 text-amber-200 flex items-center justify-center font-display text-xs font-bold shrink-0">
               {player2.initials}
             </div>
           </div>
@@ -514,7 +472,7 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
       </div>
 
       {/* Unified Split-Screen Arena with Center Divider & Shared Central Target Circle */}
-      <div className="relative w-full flex-1 min-h-[380px] h-[min(calc(100vh-285px),540px)] rounded-2xl bg-[#071022] border border-slate-800/90 shadow-[0_0_60px_rgba(6,13,31,0.92)] overflow-hidden grid grid-cols-2">
+      <div className="relative w-full flex-1 min-h-[420px] h-[min(calc(100vh-190px),620px)] rounded-2xl bg-[#071022] border border-slate-800/90 shadow-[0_0_60px_rgba(6,13,31,0.92)] overflow-hidden grid grid-cols-2">
         {/* LEFT PLAYER 1 ZONE */}
         <section
           ref={leftZoneRef}

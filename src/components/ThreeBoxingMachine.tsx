@@ -417,15 +417,7 @@ export const ThreeBoxingMachine: React.FC<ThreeBoxingMachineProps> = ({
 
       const isHighlighted = highlightDigits.includes(d);
 
-      if (flashStatus === 'correct') {
-        if (light) light.color.setHex(0x00ff66);
-        if (light) light.intensity = 3.5;
-        if (ringMat) ringMat.color.setHex(0x00ff66);
-      } else if (flashStatus === 'wrong') {
-        if (light) light.color.setHex(0xff0044);
-        if (light) light.intensity = 3.5;
-        if (ringMat) ringMat.color.setHex(0xff0044);
-      } else if (isHighlighted) {
+      if (isHighlighted) {
         if (light) light.color.setHex(0x00f0ff);
         if (light) light.intensity = 2.5;
         if (ringMat) ringMat.color.setHex(0x00f0ff);
@@ -493,11 +485,7 @@ export const ThreeBoxingMachine: React.FC<ThreeBoxingMachineProps> = ({
                     top: `${topPercent}%`,
                   }}
                   className={`absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 sm:w-14 sm:h-14 rounded-full border-2 flex items-center justify-center font-black text-lg sm:text-2xl transition-all duration-150 active:scale-90 shadow-lg ${
-                    flashStatus === 'correct'
-                      ? 'border-emerald-400 bg-emerald-500/30 text-white shadow-[0_0_20px_#10b981]'
-                      : flashStatus === 'wrong'
-                      ? 'border-rose-400 bg-rose-500/30 text-white shadow-[0_0_20px_#f43f5e]'
-                      : isHighlighted
+                    isHighlighted
                       ? 'border-cyan-400 bg-cyan-500/30 text-cyan-200 shadow-[0_0_20px_#00f0ff]'
                       : 'border-cyan-500/50 bg-slate-950 text-white hover:border-cyan-300 hover:bg-slate-900 shadow-[0_0_12px_rgba(0,240,255,0.25)]'
                   }`}
@@ -527,31 +515,18 @@ export const ThreeBoxingMachine: React.FC<ThreeBoxingMachineProps> = ({
           }
           const isTokenNegative = displayTokenVal.startsWith('-');
 
-          // Header Title
-          const headerTitle = activeToken && activeToken.value !== '+'
-            ? 'MIND SPORT'
-            : isSubmitted
-            ? 'STATUS'
-            : 'MIND SPORT';
-
-          // Color & Styling Scheme
+          // Neutral Color & Styling Scheme (no right/wrong indicators on submit)
           let boxBorder = 'border-cyan-400 text-cyan-200 shadow-[0_0_18px_rgba(0,240,255,0.4)]';
-          if (flashStatus === 'correct') {
-            boxBorder = 'border-emerald-400 text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.5)]';
-          } else if (flashStatus === 'wrong') {
-            boxBorder = 'border-rose-400 text-rose-300 shadow-[0_0_20px_rgba(244,63,94,0.5)]';
-          } else if (isSubmitted) {
-            boxBorder = 'border-emerald-400 text-emerald-300 shadow-[0_0_18px_rgba(16,185,129,0.4)]';
-          } else if (activeToken && isTokenNegative) {
+          if (activeToken && isTokenNegative) {
             boxBorder = 'border-rose-400 text-rose-300 shadow-[0_0_18px_rgba(244,63,94,0.4)]';
+          } else if (isSubmitted) {
+            boxBorder = 'border-slate-500 text-slate-200 shadow-[0_0_14px_rgba(148,163,184,0.25)]';
           }
 
-          // Value inside rectangle
+          // Value inside rectangle (no ✓ or ✗ marks)
           let displayedValue = '';
           if (activeToken && activeToken.value !== '+') {
             displayedValue = displayTokenVal;
-          } else if (isSubmitted) {
-            displayedValue = `✓ ${userInputDigits || ''}`;
           } else {
             displayedValue = userInputDigits || '';
           }

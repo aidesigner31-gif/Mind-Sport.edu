@@ -314,6 +314,7 @@ export const TwoPlayerGame: React.FC<TwoPlayerGameProps> = ({
     const isCorr = p1Digits.trim() === q.answer.trim();
 
     setP1Submitted(true);
+    soundEngine.playPunchImpact(0.75);
     if (isCorr) {
       const newCombo = p1Combo + 1;
       setP1Combo(newCombo);
@@ -321,12 +322,10 @@ export const TwoPlayerGame: React.FC<TwoPlayerGameProps> = ({
       setP1Score((s) => s + 150 + newCombo * 20);
       setP1Correct((c) => c + 1);
       setP1LastResult('correct');
-      soundEngine.playCorrectSound(newCombo);
     } else {
       setP1Combo(0);
       setP1Wrong((w) => w + 1);
       setP1LastResult('wrong');
-      soundEngine.playWrongSound();
     }
 
     checkBothSubmitted(true, p2Submitted, p1Digits, p2Digits, isCorr, p2LastResult === 'correct');
@@ -365,6 +364,7 @@ export const TwoPlayerGame: React.FC<TwoPlayerGameProps> = ({
     const isCorr = p2Digits.trim() === q.answer.trim();
 
     setP2Submitted(true);
+    soundEngine.playPunchImpact(0.75);
     if (isCorr) {
       const newCombo = p2Combo + 1;
       setP2Combo(newCombo);
@@ -372,12 +372,10 @@ export const TwoPlayerGame: React.FC<TwoPlayerGameProps> = ({
       setP2Score((s) => s + 150 + newCombo * 20);
       setP2Correct((c) => c + 1);
       setP2LastResult('correct');
-      soundEngine.playCorrectSound(newCombo);
     } else {
       setP2Combo(0);
       setP2Wrong((w) => w + 1);
       setP2LastResult('wrong');
-      soundEngine.playWrongSound();
     }
 
     checkBothSubmitted(p1Submitted, true, p1Digits, p2Digits, p1LastResult === 'correct', isCorr);

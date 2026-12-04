@@ -164,8 +164,8 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
   // Viewport-height-aware exact 1:1 circular dimensions so the full golden circle fits unclipped on all screens
   const containerSizeClass =
     sizeVariant === 'competition'
-      ? 'w-[min(86vw,380px)] h-[min(86vw,380px)] lg:w-[min(41vw,calc(100vh-245px),460px)] lg:h-[min(41vw,calc(100vh-245px),460px)] shrink-0 aspect-square'
-      : 'w-[min(92vw,calc(100vh-185px),580px)] h-[min(92vw,calc(100vh-185px),580px)] min-w-[300px] min-h-[300px] shrink-0 aspect-square';
+      ? 'w-[min(86vw,380px)] h-[min(86vw,380px)] lg:w-[min(43vw,calc(100vh-175px),500px)] lg:h-[min(43vw,calc(100vh-175px),500px)] shrink-0 aspect-square'
+      : 'w-[min(92vw,calc(100vh-120px),620px)] h-[min(92vw,calc(100vh-120px),620px)] min-w-[300px] min-h-[300px] shrink-0 aspect-square';
 
   const nodeSizeClass =
     ringCount === 3
