@@ -90,8 +90,14 @@ const CATEGORY_CARDS: {
     title: 'Smart Challenge',
     subtitle: 'Flash memory & free motion',
     description:
-      'A target number or shape flashes then vanishes. Tap the moving 0–9 digits in sequence or catch the matching moving shape inside the circular arena.',
+      'A target number or shape flashes then vanishes. Choose Numbers only, Shapes only, or Mixed inside the same circular arena.',
   },
+];
+
+const SMART_MODE_TABS: { id: SmartModuleId; label: string }[] = [
+  { id: 'numbers-flash', label: 'Numbers' },
+  { id: 'shapes-flash', label: 'Shapes' },
+  { id: 'mixed-flash', label: 'Mixed' },
 ];
 
 export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackToMindSport }) => {
@@ -360,7 +366,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
             // Ignore
           }
         }
-      }, 520);
+      }, 360);
     },
     [category, clearAllTimers, difficulty, smartModule]
   );
@@ -446,7 +452,7 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
             // Ignore
           }
         }
-      }, 520);
+      }, 360);
     },
     [category, clearAllTimers, difficulty, mode, opponentType, p1Name, p2Name, smartModule]
   );
@@ -1322,76 +1328,145 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                         {card.id === 'smart' && (
                           <>
                             {/* Flashed center target inside circular medallion */}
-                            <text
-                              x="110"
-                              y="76"
-                              textAnchor="middle"
-                              fill="#FDE047"
-                              fontSize="15.5"
-                              fontWeight="700"
-                              fontFamily="Outfit, sans-serif"
-                            >
-                              12
-                            </text>
+                            {smartModule === 'shapes-flash' ? (
+                              <polygon
+                                points="110,60 119,70 110,80 101,70"
+                                fill="rgba(234,179,8,0.22)"
+                                stroke="#FDE047"
+                                strokeWidth="1.6"
+                              />
+                            ) : (
+                              <text
+                                x="110"
+                                y="76"
+                                textAnchor="middle"
+                                fill="#FDE047"
+                                fontSize="15.5"
+                                fontWeight="700"
+                                fontFamily="Outfit, sans-serif"
+                              >
+                                12
+                              </text>
+                            )}
 
-                            {/* Free-floating circular 0-9 digits inside the circle */}
-                            {[
-                              { x: 76, y: 34, v: '1', hi: true },
-                              { x: 152, y: 42, v: '2', hi: true },
-                              { x: 148, y: 102, v: '7', hi: false },
-                              { x: 64, y: 88, v: '4', hi: false },
-                            ].map((n, idx) => (
-                              <g key={idx}>
-                                <circle
-                                  cx={n.x}
-                                  cy={n.y}
-                                  r="10.5"
-                                  fill={n.hi ? '#1D1910' : '#0C1A33'}
-                                  stroke={n.hi ? '#F59E0B' : 'rgba(234,179,8,0.35)'}
-                                  strokeWidth={n.hi ? '1.5' : '1'}
-                                />
-                                <text
-                                  x={n.x}
-                                  y={n.y + 3.8}
-                                  textAnchor="middle"
-                                  fill={n.hi ? '#FDE047' : '#FFFFFF'}
-                                  fontSize="9.5"
-                                  fontWeight="700"
-                                  fontFamily="Outfit, sans-serif"
-                                >
-                                  {n.v}
-                                </text>
-                              </g>
-                            ))}
+                            {smartModule === 'shapes-flash' ? (
+                              <>
+                                <circle cx="76" cy="34" r="10.5" fill="#1D1910" stroke="#F59E0B" strokeWidth="1.5" />
+                                <polygon points="76,29 81,34 76,39 71,34" fill="none" stroke="#FDE047" strokeWidth="1.4" />
 
-                            {/* Circular geometric shape node inside the circle */}
-                            <circle
-                              cx="112"
-                              cy="116"
-                              r="10"
-                              fill="#0C1A33"
-                              stroke="rgba(234,179,8,0.42)"
-                              strokeWidth="1"
-                            />
-                            <polygon
-                              points="112,111 117,116 112,121 107,116"
-                              fill="none"
-                              stroke="#FDE047"
-                              strokeWidth="1.4"
-                            />
+                                <circle cx="152" cy="42" r="10.5" fill="#0C1A33" stroke="rgba(234,179,8,0.35)" />
+                                <polygon points="152,37 157,46 147,46" fill="none" stroke="#FFFFFF" strokeWidth="1.3" />
+
+                                <circle cx="148" cy="102" r="10.5" fill="#0C1A33" stroke="rgba(234,179,8,0.35)" />
+                                <rect x="144" y="98" width="8" height="8" fill="none" stroke="#FFFFFF" strokeWidth="1.3" />
+
+                                <circle cx="64" cy="88" r="10.5" fill="#0C1A33" stroke="rgba(234,179,8,0.35)" />
+                                <circle cx="64" cy="88" r="4" fill="none" stroke="#FFFFFF" strokeWidth="1.3" />
+
+                                <circle cx="112" cy="116" r="10" fill="#0C1A33" stroke="rgba(234,179,8,0.42)" />
+                                <path d="M108 116h8M112 112v8" stroke="#FFFFFF" strokeWidth="1.3" />
+                              </>
+                            ) : (
+                              <>
+                                {/* Orbiting circular 0-9 digits on the golden rings */}
+                                {[
+                                  { x: 76, y: 34, v: '1', hi: true },
+                                  { x: 152, y: 42, v: '2', hi: true },
+                                  { x: 148, y: 102, v: '7', hi: false },
+                                  { x: 64, y: 88, v: '4', hi: false },
+                                  ...(smartModule === 'numbers-flash'
+                                    ? [{ x: 112, y: 116, v: '9', hi: false }]
+                                    : []),
+                                ].map((n, idx) => (
+                                  <g key={idx}>
+                                    <circle
+                                      cx={n.x}
+                                      cy={n.y}
+                                      r="10.5"
+                                      fill={n.hi ? '#1D1910' : '#0C1A33'}
+                                      stroke={n.hi ? '#F59E0B' : 'rgba(234,179,8,0.35)'}
+                                      strokeWidth={n.hi ? '1.5' : '1'}
+                                    />
+                                    <text
+                                      x={n.x}
+                                      y={n.y + 3.8}
+                                      textAnchor="middle"
+                                      fill={n.hi ? '#FDE047' : '#FFFFFF'}
+                                      fontSize="9.5"
+                                      fontWeight="700"
+                                      fontFamily="Outfit, sans-serif"
+                                    >
+                                      {n.v}
+                                    </text>
+                                  </g>
+                                ))}
+
+                                {smartModule === 'mixed-flash' && (
+                                  <>
+                                    <circle
+                                      cx="112"
+                                      cy="116"
+                                      r="10"
+                                      fill="#0C1A33"
+                                      stroke="rgba(234,179,8,0.42)"
+                                      strokeWidth="1"
+                                    />
+                                    <polygon
+                                      points="112,111 117,116 112,121 107,116"
+                                      fill="none"
+                                      stroke="#FDE047"
+                                      strokeWidth="1.4"
+                                    />
+                                  </>
+                                )}
+                              </>
+                            )}
                           </>
                         )}
                       </svg>
                     </div>
 
                     <p className="text-sm text-slate-300 leading-relaxed">{card.description}</p>
+
+                    {/* Smart Challenge Direct Mode Selector: Numbers | Shapes | Mixed */}
+                    {card.id === 'smart' && (
+                      <div
+                        role="group"
+                        aria-label="Smart Challenge Content Mode"
+                        className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#071022] border border-slate-800"
+                      >
+                        {SMART_MODE_TABS.map((tab) => {
+                          const active = smartModule === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => setSmartModule(tab.id)}
+                              className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                                active
+                                  ? 'bg-[#EAB308] text-[#060D1F]'
+                                  : 'text-slate-300 hover:text-white hover:bg-[#11203B]'
+                              }`}
+                            >
+                              {tab.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   {/* Direct Category Action Row: Single (Primary) + Competition + Configure */}
                   <div className="pt-4 border-t border-slate-800/80 flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => startMatch({ category: card.id, mode: 'single' })}
+                      onClick={() =>
+                        startMatch({
+                          category: card.id,
+                          mode: 'single',
+                          smartModule: card.id === 'smart' ? smartModule : undefined,
+                        })
+                      }
                       className="flex-1 py-2.5 px-3.5 rounded-xl bg-[#EAB308] hover:bg-[#FACC15] text-[#060D1F] font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <User className="w-4 h-4" />
@@ -1399,7 +1474,13 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                     </button>
                     <button
                       type="button"
-                      onClick={() => startMatch({ category: card.id, mode: 'competition' })}
+                      onClick={() =>
+                        startMatch({
+                          category: card.id,
+                          mode: 'competition',
+                          smartModule: card.id === 'smart' ? smartModule : undefined,
+                        })
+                      }
                       className="flex-1 py-2.5 px-3.5 rounded-xl bg-[#11203B] hover:bg-[#192D52] border border-slate-700 hover:border-[#EAB308]/60 text-white font-semibold text-sm flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Users className="w-4 h-4 text-[#EAB308]" />
@@ -1811,7 +1892,36 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                 </div>
 
                 {/* Match Controls */}
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {category === 'smart' && (
+                    <div
+                      role="group"
+                      aria-label="Smart Challenge Mode"
+                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0B1528] border border-slate-800"
+                    >
+                      {SMART_MODE_TABS.map((tab) => {
+                        const active = smartModule === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => {
+                              if (smartModule !== tab.id) {
+                                startMatch({ category: 'smart', mode: 'single', smartModule: tab.id });
+                              }
+                            }}
+                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                              active
+                                ? 'bg-[#EAB308] text-[#060D1F]'
+                                : 'text-slate-300 hover:text-white hover:bg-[#11203B]'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={() => startMatch({ mode: 'competition' })}
@@ -1915,7 +2025,40 @@ export const SpeedDigitPlatform: React.FC<SpeedDigitPlatformProps> = ({ onBackTo
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {category === 'smart' && (
+                    <div
+                      role="group"
+                      aria-label="Smart Challenge Mode"
+                      className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#0B1528] border border-slate-800"
+                    >
+                      {SMART_MODE_TABS.map((tab) => {
+                        const active = smartModule === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => {
+                              if (smartModule !== tab.id) {
+                                startMatch({
+                                  category: 'smart',
+                                  mode: 'competition',
+                                  smartModule: tab.id,
+                                });
+                              }
+                            }}
+                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                              active
+                                ? 'bg-[#EAB308] text-[#060D1F]'
+                                : 'text-slate-300 hover:text-white hover:bg-[#11203B]'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={() => startMatch({ mode: 'single' })}

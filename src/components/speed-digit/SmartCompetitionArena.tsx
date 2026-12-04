@@ -585,11 +585,11 @@ export const SmartCompetitionArena: React.FC<SmartCompetitionArenaProps> = ({
         {/* SHARED CENTRAL TARGET CIRCLE (Middle of Both Players) */}
         <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
           <div
-            className={`relative w-32 h-32 sm:w-40 sm:h-40 md:w-44 md:h-44 rounded-full flex flex-col items-center justify-center text-center px-3 transition-colors duration-200 ${
+            className={`relative w-32 h-32 sm:w-40 sm:h-40 md:w-44 md:h-44 rounded-full flex flex-col items-center justify-center text-center px-3 transition-all duration-150 ${
               countdown === 'go'
-                ? 'bg-[#0B1E1A] border-2 border-emerald-400 shadow-[0_0_46px_rgba(6,13,31,0.98),0_0_34px_rgba(16,185,129,0.45)]'
+                ? 'scale-105 bg-[#0B1E1A] border-2 border-emerald-400 shadow-[0_0_46px_rgba(6,13,31,0.98),0_0_40px_rgba(16,185,129,0.55)]'
                 : countdown !== null
-                ? 'bg-[#101829] border-2 border-amber-400/80 shadow-[0_0_46px_rgba(6,13,31,0.98),0_0_28px_rgba(245,158,11,0.3)]'
+                ? 'scale-95 bg-[#101829] border-2 border-amber-400/80 shadow-[0_0_46px_rgba(6,13,31,0.98),0_0_28px_rgba(245,158,11,0.3)]'
                 : roundBanner?.tone === 'gold'
                 ? 'bg-[#171813] border-2 border-[#F59E0B] shadow-[0_0_46px_rgba(6,13,31,0.98),0_0_32px_rgba(245,158,11,0.45)]'
                 : roundBanner?.tone === 'emerald'

@@ -20,21 +20,21 @@ export const StartCountdown: React.FC<StartCountdownProps> = ({ onComplete, titl
     const tSet = setTimeout(() => {
       setStep('set');
       soundEngine.playBeep(false);
-    }, 750);
+    }, 520);
 
     const tFocus = setTimeout(() => {
       setStep('focus');
       soundEngine.playBeep(false);
-    }, 1500);
+    }, 1040);
 
     const tGo = setTimeout(() => {
       setStep('go');
       soundEngine.playBeep(true);
-    }, 2250);
+    }, 1560);
 
     const tFinish = setTimeout(() => {
       onComplete();
-    }, 2950);
+    }, 2050);
 
     return () => {
       clearTimeout(tSet);

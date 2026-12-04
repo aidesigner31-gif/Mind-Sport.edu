@@ -161,11 +161,11 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
 
   const isLarge = sizeVariant === 'large';
 
-  // Viewport-height-aware dimensions so the entire circle fits comfortably on laptops & touchscreens with zero clipping
+  // Viewport-height-aware exact 1:1 circular dimensions so the full golden circle fits unclipped on all screens
   const containerSizeClass =
     sizeVariant === 'competition'
-      ? 'w-[min(86vw,380px)] lg:w-[min(41vw,calc(100vh-245px),460px)] aspect-square'
-      : 'w-[min(92vw,calc(100vh-180px),600px)] min-w-[300px] aspect-square';
+      ? 'w-[min(86vw,380px)] h-[min(86vw,380px)] lg:w-[min(41vw,calc(100vh-245px),460px)] lg:h-[min(41vw,calc(100vh-245px),460px)] shrink-0 aspect-square'
+      : 'w-[min(92vw,calc(100vh-185px),580px)] h-[min(92vw,calc(100vh-185px),580px)] min-w-[300px] min-h-[300px] shrink-0 aspect-square';
 
   const nodeSizeClass =
     ringCount === 3
@@ -379,11 +379,11 @@ export const CircularArena: React.FC<CircularArenaProps> = ({
         {/* Central Focal Target Circle — Dominant Visual Anchor */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
           <div
-            className={`${centerCircleClass} rounded-full flex flex-col items-center justify-center text-center px-2 transition-colors duration-200 ${
+            className={`${centerCircleClass} rounded-full flex flex-col items-center justify-center text-center px-2 transition-all duration-150 ${
               countdown === 'go'
-                ? 'bg-[#0B1E1A] border-2 border-emerald-400 shadow-[0_0_34px_rgba(16,185,129,0.45)]'
+                ? 'scale-105 bg-[#0B1E1A] border-2 border-emerald-400 shadow-[0_0_40px_rgba(16,185,129,0.55)]'
                 : countdown !== null
-                ? 'bg-[#101829] border-2 border-amber-400/80 shadow-[0_0_28px_rgba(245,158,11,0.3)]'
+                ? 'scale-95 bg-[#101829] border-2 border-amber-400/80 shadow-[0_0_28px_rgba(245,158,11,0.3)]'
                 : roundBanner?.tone === 'gold'
                 ? 'bg-[#171813] border-2 border-[#F59E0B] shadow-[0_0_36px_rgba(245,158,11,0.45)]'
                 : roundBanner?.tone === 'emerald' || (!roundBanner && playerCompletedTimeMs !== null)
