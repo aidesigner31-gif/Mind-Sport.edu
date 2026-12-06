@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
-import { Award, RotateCcw, Trophy } from 'lucide-react';
-import { getSymbolById } from './data';
-import { CognitiveSymbolIcon } from './CognitiveSymbolIcon';
+import { Award, Medal, RotateCcw, Sparkles, Target, Trophy, Zap } from 'lucide-react';
 import { LeaderboardEntry, MatchSummary, SpeedDigitCategory } from './types';
 
 interface ResultsLeaderboardProps {
@@ -42,236 +40,146 @@ export const ResultsLeaderboard: React.FC<ResultsLeaderboardProps> = ({
   const getAccuracy = (correct: number, attempts: number) =>
     attempts > 0 ? Math.round((correct / attempts) * 100) : 0;
 
-  return (
-    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-8">
-      {/* Match Results Section */}
-      {mode === 'results' && summary && (
-        <div className="flex flex-col gap-6">
-          {/* Winner Announcement Header */}
-          <div className="rounded-2xl bg-[#0B1528] border border-[#EAB308]/50 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="flex items-start sm:items-center gap-5">
-              <div className="w-14 h-14 rounded-2xl bg-[#1B1810] border border-[#EAB308] text-[#FDE047] flex items-center justify-center shrink-0">
-                <Trophy className="w-7 h-7" />
-              </div>
-              <div>
-                <div className="text-xs font-medium text-[#F59E0B] mb-1">
-                  {CATEGORY_LABELS[summary.category]} ·{' '}
-                  {summary.mode === 'competition' ? 'Two-Player Competition' : 'Single Player'} ·{' '}
-                  {summary.difficulty.charAt(0).toUpperCase() + summary.difficulty.slice(1)}
-                </div>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-white text-balance">
-                  {summary.mode === 'single'
-                    ? `${summary.player1.name} Completed ${summary.totalRounds} Rounds`
-                    : summary.winnerId === 'draw'
-                    ? 'Match Tied — Photo Finish'
-                    : summary.winnerId === 1
-                    ? `${summary.player1.name} Wins the Match`
-                    : `${summary.player2?.name || 'Player 2'} Wins the Match`}
-                </h2>
-                <p className="text-sm text-slate-300 mt-1">
-                  {summary.mode === 'single'
-                    ? `Final score ${summary.player1.score} pts with ${getAccuracy(
-                        summary.player1.correctCount,
-                        summary.player1.attemptsCount
-                      )}% accuracy.`
-                    : `Decided across ${summary.totalRounds} synchronized rounds with millisecond reaction tracking.`}
-                </p>
-              </div>
-            </div>
+  if (mode === 'results' && summary) {
+    const isCompetition = summary.mode === 'competition' && Boolean(summary.player2);
+    const players = isCompetition && summary.player2
+      ? [summary.player1, summary.player2]
+      : [summary.player1];
 
-            <div className="flex items-center gap-3 shrink-0 w-full md:w-auto">
-              {onPlayAgain && (
-                <button
-                  type="button"
-                  onClick={onPlayAgain}
-                  className="flex-1 md:flex-none px-5 py-2.5 rounded-xl bg-[#EAB308] hover:bg-[#FACC15] text-[#060D1F] font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  <span>Play Again</span>
-                </button>
-              )}
-              {onSwitchCategory && (
-                <button
-                  type="button"
-                  onClick={onSwitchCategory}
-                  className="flex-1 md:flex-none px-5 py-2.5 rounded-xl bg-[#11203B] hover:bg-[#192D52] border border-slate-700 text-white font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  All Categories
-                </button>
-              )}
-            </div>
-          </div>
+    return (
+      <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1 flex flex-col items-center justify-center gap-8 select-none">
+        {/* Split-Screen Left & Right (Competition) or Centered Hero (Single) */}
+        <div
+          className={`w-full grid gap-6 items-stretch ${
+            isCompetition ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 max-w-md mx-auto'
+          }`}
+        >
+          {players.map((pl) => {
+            const isWinner =
+              !isCompetition || summary.winnerId === pl.id || summary.winnerId === 'draw';
+            const accuracy = getAccuracy(pl.correctCount, pl.attemptsCount);
+            const avgMs =
+              pl.correctCount > 0 ? Math.round(pl.totalResponseMs / pl.correctCount) : null;
+            const isLeft = pl.id === 1;
 
-          {/* Player Comparison KPI Strip */}
-          {summary.mode === 'competition' && summary.player2 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {[summary.player1, summary.player2].map((pl) => {
-                const isChamp = summary.winnerId === pl.id;
-                const avgMs =
-                  pl.correctCount > 0 ? Math.round(pl.totalResponseMs / pl.correctCount) : null;
-                return (
-                  <div
-                    key={pl.id}
-                    className={`rounded-2xl p-6 bg-[#0B1528] border ${
-                      isChamp
-                        ? 'border-[#EAB308] shadow-[0_0_28px_rgba(234,179,8,0.16)]'
-                        : 'border-slate-800'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`w-11 h-11 rounded-full border-2 flex items-center justify-center font-display font-bold text-sm ${
-                            isChamp
-                              ? 'border-[#EAB308] text-[#FDE047] bg-[#1A1810]'
-                              : 'border-slate-600 text-slate-200 bg-[#0E1B33]'
-                          }`}
-                        >
-                          {pl.initials}
-                        </div>
-                        <div>
-                          <div className="font-display text-lg font-bold text-white">{pl.name}</div>
-                          <div
-                            className={`text-xs font-medium ${
-                              isChamp ? 'text-[#FBBF24]' : 'text-slate-400'
-                            }`}
-                          >
-                            {isChamp ? 'Champion · 1st Place' : 'Runner-Up · 2nd Place'}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-xs text-slate-400">Final Score</div>
-                        <div className="font-display text-3xl font-bold text-[#FDE047] tabular-nums">
-                          {pl.score}
-                        </div>
-                      </div>
+            return (
+              <div
+                key={pl.id}
+                className={`relative rounded-3xl p-8 sm:p-10 flex flex-col items-center justify-center text-center overflow-hidden transition-all duration-300 ${
+                  isWinner
+                    ? 'bg-gradient-to-b from-[#1A1A14] via-[#0E182E] to-[#081122] border-2 border-[#EAB308] shadow-[0_0_65px_rgba(234,179,8,0.28)] scale-[1.01]'
+                    : 'bg-[#0B1528]/85 border border-slate-800/90 opacity-80'
+                }`}
+              >
+                {/* Celebratory Radiant Spotlight Behind Trophy for Winner */}
+                {isWinner && (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-[#EAB308]/20 blur-3xl"
+                    />
+                    <Sparkles
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-6 right-7 w-6 h-6 text-[#FDE047] animate-pulse"
+                    />
+                    <Sparkles
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-10 left-8 w-5 h-5 text-[#F59E0B] animate-pulse"
+                    />
+                  </>
+                )}
+
+                {/* Large Trophy on Winner Side | Calm Medal Emblem on Non-Winner Side */}
+                <div className="relative z-10 mb-5 flex items-center justify-center">
+                  {isWinner ? (
+                    <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-b from-[#FDE047]/25 via-[#EAB308]/15 to-[#0B1528] border-2 border-[#FACC15] shadow-[0_0_45px_rgba(250,204,21,0.45)] flex items-center justify-center animate-bounce">
+                      <Trophy className="w-14 h-14 sm:w-16 sm:h-16 text-[#FDE047] drop-shadow-[0_0_18px_rgba(250,204,21,0.85)]" />
                     </div>
-
-                    <div className="grid grid-cols-4 gap-3 text-left">
-                      <div>
-                        <div className="text-xs text-slate-400">Rounds Won</div>
-                        <div className="font-mono-nums text-lg font-bold text-white tabular-nums mt-0.5">
-                          {pl.roundsWon}/{summary.totalRounds}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-slate-400">Avg Time</div>
-                        <div className="font-mono-nums text-lg font-bold text-white tabular-nums mt-0.5">
-                          {formatMs(avgMs)}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-slate-400">Fastest</div>
-                        <div className="font-mono-nums text-lg font-bold text-white tabular-nums mt-0.5">
-                          {formatMs(pl.fastestResponseMs)}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-slate-400">Accuracy</div>
-                        <div className="font-mono-nums text-lg font-bold text-white tabular-nums mt-0.5">
-                          {getAccuracy(pl.correctCount, pl.attemptsCount)}%
-                        </div>
-                      </div>
+                  ) : (
+                    <div
+                      className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full border-2 flex items-center justify-center ${
+                        isLeft
+                          ? 'border-sky-500/40 bg-sky-950/30 text-sky-300'
+                          : 'border-slate-700 bg-slate-900/60 text-slate-400'
+                      }`}
+                    >
+                      <Medal className="w-11 h-11 sm:w-12 sm:h-12 opacity-75" />
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            /* Single Player 4-Column Performance Strip */
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="rounded-2xl bg-[#0B1528] border border-slate-800 p-5">
-                <div className="text-xs text-slate-400">Final Score</div>
-                <div className="font-display text-3xl font-bold text-[#FDE047] tabular-nums mt-1">
-                  {summary.player1.score}
-                </div>
-              </div>
-              <div className="rounded-2xl bg-[#0B1528] border border-slate-800 p-5">
-                <div className="text-xs text-slate-400">Avg Response Time</div>
-                <div className="font-mono-nums text-3xl font-bold text-white tabular-nums mt-1">
-                  {formatMs(
-                    summary.player1.correctCount > 0
-                      ? Math.round(summary.player1.totalResponseMs / summary.player1.correctCount)
-                      : null
                   )}
                 </div>
-              </div>
-              <div className="rounded-2xl bg-[#0B1528] border border-slate-800 p-5">
-                <div className="text-xs text-slate-400">Accuracy</div>
-                <div className="font-mono-nums text-3xl font-bold text-white tabular-nums mt-1">
-                  {getAccuracy(summary.player1.correctCount, summary.player1.attemptsCount)}%
-                </div>
-              </div>
-              <div className="rounded-2xl bg-[#0B1528] border border-slate-800 p-5">
-                <div className="text-xs text-slate-400">Fastest Reaction</div>
-                <div className="font-mono-nums text-3xl font-bold text-white tabular-nums mt-1">
-                  {formatMs(summary.player1.fastestResponseMs)}
-                </div>
-              </div>
-            </div>
-          )}
 
-          {/* Round-by-Round Log */}
-          <div className="rounded-2xl bg-[#0B1528] border border-slate-800 overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
-              <h3 className="font-display text-base font-semibold text-white">Round Breakdown</h3>
-              <span className="text-xs text-slate-400 tabular-nums">
-                {summary.rounds.length} rounds recorded
-              </span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-slate-800 text-xs text-slate-400">
-                    <th className="py-3 px-6 font-medium">Round</th>
-                    <th className="py-3 px-6 font-medium">Target</th>
-                    <th className="py-3 px-6 font-medium">Result</th>
-                    <th className="py-3 px-6 font-medium text-right">Reaction Time</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/70">
-                  {summary.rounds.map((r) => (
-                    <tr key={r.roundNumber} className="hover:bg-[#0F1C34] transition-colors">
-                      <td className="py-3 px-6 font-mono-nums text-slate-300 tabular-nums">
-                        #{String(r.roundNumber).padStart(2, '0')}
-                      </td>
-                      <td className="py-3 px-6 font-semibold text-white">
-                        {r.targetType === 'symbol' ? (
-                          <span className="inline-flex items-center gap-2">
-                            <CognitiveSymbolIcon
-                              symbolId={r.targetDisplay}
-                              className="w-4 h-4 text-[#FBBF24]"
-                            />
-                            <span>{getSymbolById(r.targetDisplay).label}</span>
-                          </span>
-                        ) : (
-                          <span className="font-mono-nums tabular-nums">{r.targetDisplay}</span>
-                        )}
-                      </td>
-                      <td className="py-3 px-6">
-                        <span
-                          className={
-                            r.winnerId
-                              ? 'text-[#FDE047] font-medium'
-                              : 'text-slate-400'
-                          }
-                        >
-                          {r.winnerId ? r.winnerName : 'Time Expired'}
-                        </span>
-                      </td>
-                      <td className="py-3 px-6 text-right font-mono-nums text-slate-200 tabular-nums">
-                        {formatMs(r.responseMs)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                {/* Short Player Name Only */}
+                <h2
+                  className={`relative z-10 font-display text-2xl sm:text-3xl font-bold tracking-tight mb-6 ${
+                    isWinner ? 'text-white' : 'text-slate-300'
+                  }`}
+                >
+                  {pl.name}
+                </h2>
+
+                {/* Two Compact Iconic Metrics Directly Below Trophy: Accuracy (%) & Speed (s) */}
+                <div className="relative z-10 w-full grid grid-cols-2 gap-3.5">
+                  <div
+                    className={`rounded-2xl px-4 py-4 flex flex-col items-center justify-center gap-1.5 border ${
+                      isWinner
+                        ? 'bg-[#071022]/90 border-[#EAB308]/40'
+                        : 'bg-[#071022]/70 border-slate-800'
+                    }`}
+                    aria-label={`Accuracy ${accuracy}%`}
+                  >
+                    <Target className="w-6 h-6 text-emerald-400" />
+                    <span className="font-mono-nums text-3xl sm:text-4xl font-bold text-white tabular-nums leading-none">
+                      {accuracy}%
+                    </span>
+                  </div>
+
+                  <div
+                    className={`rounded-2xl px-4 py-4 flex flex-col items-center justify-center gap-1.5 border ${
+                      isWinner
+                        ? 'bg-[#071022]/90 border-[#EAB308]/40'
+                        : 'bg-[#071022]/70 border-slate-800'
+                    }`}
+                    aria-label={`Speed ${formatMs(avgMs)}`}
+                  >
+                    <Zap className="w-6 h-6 text-[#FACC15]" />
+                    <span className="font-mono-nums text-3xl sm:text-4xl font-bold text-white tabular-nums leading-none">
+                      {formatMs(avgMs)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
-      )}
 
+        {/* Clean Action Buttons */}
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {onPlayAgain && (
+            <button
+              type="button"
+              onClick={onPlayAgain}
+              className="px-7 py-3 rounded-xl bg-[#EAB308] hover:bg-[#FACC15] text-[#060D1F] font-display font-bold text-base flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(234,179,8,0.3)] transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Play Again</span>
+            </button>
+          )}
+          {onSwitchCategory && (
+            <button
+              type="button"
+              onClick={onSwitchCategory}
+              className="px-6 py-3 rounded-xl bg-[#11203B] hover:bg-[#192D52] border border-slate-700 text-white font-semibold text-base transition-all active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              All Categories
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex flex-col gap-8">
       {/* Official Competition Leaderboard */}
       <div className="rounded-2xl bg-[#0B1528] border border-slate-800 overflow-hidden">
         <div className="px-6 py-5 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -388,7 +296,7 @@ export const ResultsLeaderboard: React.FC<ResultsLeaderboardProps> = ({
           </table>
         </div>
 
-        {mode === 'leaderboard' && onStartCompetition && (
+        {onStartCompetition && (
           <div className="px-6 py-4 border-t border-slate-800 flex items-center justify-end">
             <button
               type="button"

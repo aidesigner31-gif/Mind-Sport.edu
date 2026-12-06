@@ -20,7 +20,8 @@ import {
   Zap,
   CornerDownLeft,
   Delete,
-  Award
+  Award,
+  Target
 } from 'lucide-react';
 import { getActiveSpeedInfo, DEFAULT_ADMIN_SETTINGS } from '../utils/adminSettings';
 
@@ -926,88 +927,81 @@ export const CompetitionMode: React.FC<CompetitionModeProps> = ({ onBackToMenu, 
         /* ========================================================
             3. MATCH RESULTS & TROPHY CELEBRATION (معايير فك التعادل وجوائز الكأس والميدالية)
            ======================================================== */
-        <div className="relative z-10 w-full flex-1 flex flex-col justify-between max-w-7xl mx-auto py-2">
-          {/* Clean Winner Header */}
-          <div className="w-full mb-5 flex items-center justify-center gap-2.5 text-center">
-            <Trophy className="w-7 h-7 text-amber-400 fill-amber-400" />
-            <h3 className="text-2xl sm:text-3xl font-black text-white">
-              {p1Wins ? `الفائز: ${p1Name}` : p2Wins ? `الفائز: ${p2Name}` : 'تعادل'}
-            </h3>
-          </div>
-
-          {/* Two Clean Side-by-Side Result Cards: ONLY Percentage & Speed */}
-          <div className="relative w-full max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch my-auto">
-            {/* LEFT PLAYER RESULTS CARD */}
-            <div
-              className={`relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center gap-4 text-center backdrop-blur-xl border-2 ${
-                p1Wins
-                  ? 'bg-cyan-950/45 border-amber-400 shadow-[0_0_45px_rgba(245,158,11,0.3)]'
-                  : 'bg-slate-950/75 border-white/10 opacity-85'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                {p1Wins ? (
-                  <Trophy className="w-6 h-6 text-amber-400 fill-amber-400" />
-                ) : (
-                  <Medal className="w-5 h-5 text-slate-300" />
-                )}
-                <h3 className="text-xl sm:text-2xl font-black text-cyan-300">{p1Name}</h3>
-              </div>
-
+        <div className="relative z-10 w-full flex-1 flex flex-col justify-center max-w-5xl mx-auto py-4">
+          {/* Two Vibrant Side-by-Side Split Result Panels: Trophy on Winner + 2 Icon Metrics Below */}
+          <div className="relative w-full grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch my-auto">
+            {[
+              {
+                name: p1Name,
+                isWin: p1Wins || (!p1Wins && !p2Wins),
+                pct: totalRounds > 0 ? Math.round((p1CorrectCount / totalRounds) * 100) : 0,
+                speed: `${p1TotalTime.toFixed(1)}s`,
+                accent: 'text-cyan-300',
+              },
+              {
+                name: p2Name,
+                isWin: p2Wins || (!p1Wins && !p2Wins),
+                pct: totalRounds > 0 ? Math.round((p2CorrectCount / totalRounds) * 100) : 0,
+                speed: `${p2TotalTime.toFixed(1)}s`,
+                accent: 'text-purple-300',
+              },
+            ].map((pl, idx) => (
               <div
-                className={`w-40 h-40 sm:w-44 sm:h-44 rounded-full border-4 flex flex-col items-center justify-center ${
-                  p1Wins
-                    ? 'border-amber-400 bg-slate-950 shadow-[0_0_35px_rgba(245,158,11,0.35)]'
-                    : 'border-cyan-500/40 bg-slate-950'
+                key={idx}
+                className={`relative rounded-3xl p-8 sm:p-10 flex flex-col items-center justify-center gap-4 text-center backdrop-blur-xl border-2 overflow-hidden transition-all ${
+                  pl.isWin
+                    ? 'bg-gradient-to-b from-amber-950/40 via-slate-900/90 to-slate-950 border-amber-400 shadow-[0_0_55px_rgba(245,158,11,0.3)]'
+                    : 'bg-slate-950/75 border-white/10 opacity-80'
                 }`}
               >
-                <span className="text-4xl sm:text-5xl font-black text-white leading-none">
-                  {totalRounds > 0 ? Math.round((p1CorrectCount / totalRounds) * 100) : 0}%
-                </span>
-                <div className="mt-3 flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-slate-900 border border-amber-400/35 text-amber-300">
-                  <span className="text-xs font-bold text-slate-300">السرعة</span>
-                  <span className="text-xs sm:text-sm font-black font-mono">
-                    {p1TotalTime.toFixed(1)}s
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* RIGHT PLAYER RESULTS CARD */}
-            <div
-              className={`relative rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center gap-4 text-center backdrop-blur-xl border-2 ${
-                p2Wins
-                  ? 'bg-purple-950/45 border-amber-400 shadow-[0_0_45px_rgba(245,158,11,0.3)]'
-                  : 'bg-slate-950/75 border-white/10 opacity-85'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                {p2Wins ? (
-                  <Trophy className="w-6 h-6 text-amber-400 fill-amber-400" />
-                ) : (
-                  <Medal className="w-5 h-5 text-slate-300" />
+                {pl.isWin && (
+                  <>
+                    <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 w-56 h-56 rounded-full bg-amber-400/20 blur-3xl" />
+                    <Sparkles className="pointer-events-none absolute top-6 right-7 w-5 h-5 text-amber-300 animate-pulse" />
+                    <Sparkles className="pointer-events-none absolute top-9 left-7 w-4 h-4 text-amber-400 animate-pulse" />
+                  </>
                 )}
-                <h3 className="text-xl sm:text-2xl font-black text-purple-300">{p2Name}</h3>
-              </div>
 
-              <div
-                className={`w-40 h-40 sm:w-44 sm:h-44 rounded-full border-4 flex flex-col items-center justify-center ${
-                  p2Wins
-                    ? 'border-amber-400 bg-slate-950 shadow-[0_0_35px_rgba(245,158,11,0.35)]'
-                    : 'border-purple-500/40 bg-slate-950'
-                }`}
-              >
-                <span className="text-4xl sm:text-5xl font-black text-white leading-none">
-                  {totalRounds > 0 ? Math.round((p2CorrectCount / totalRounds) * 100) : 0}%
-                </span>
-                <div className="mt-3 flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-slate-900 border border-amber-400/35 text-amber-300">
-                  <span className="text-xs font-bold text-slate-300">السرعة</span>
-                  <span className="text-xs sm:text-sm font-black font-mono">
-                    {p2TotalTime.toFixed(1)}s
-                  </span>
+                <div className="relative z-10">
+                  {pl.isWin ? (
+                    <div className="w-28 h-28 rounded-full bg-gradient-to-b from-amber-300/25 via-amber-500/15 to-slate-950 border-2 border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.45)] flex items-center justify-center animate-bounce">
+                      <Trophy className="w-14 h-14 text-amber-300 drop-shadow-[0_0_16px_rgba(251,191,36,0.85)]" />
+                    </div>
+                  ) : (
+                    <div className="w-24 h-24 rounded-full bg-slate-900/80 border-2 border-slate-700 flex items-center justify-center text-slate-400">
+                      <Medal className="w-11 h-11 opacity-75" />
+                    </div>
+                  )}
+                </div>
+
+                <h3 className={`relative z-10 text-2xl sm:text-3xl font-black ${pl.isWin ? 'text-white' : pl.accent}`}>
+                  {pl.name}
+                </h3>
+
+                <div className="relative z-10 w-full grid grid-cols-2 gap-3.5 mt-1">
+                  <div
+                    className={`rounded-2xl py-4 px-3 flex flex-col items-center justify-center gap-1.5 border ${
+                      pl.isWin ? 'bg-slate-950/90 border-amber-400/40' : 'bg-slate-950/70 border-white/10'
+                    }`}
+                  >
+                    <Target className="w-6 h-6 text-emerald-400" />
+                    <span className="text-3xl sm:text-4xl font-black text-white tabular-nums leading-none">
+                      {pl.pct}%
+                    </span>
+                  </div>
+                  <div
+                    className={`rounded-2xl py-4 px-3 flex flex-col items-center justify-center gap-1.5 border ${
+                      pl.isWin ? 'bg-slate-950/90 border-amber-400/40' : 'bg-slate-950/70 border-white/10'
+                    }`}
+                  >
+                    <Zap className="w-6 h-6 text-amber-400" />
+                    <span className="text-3xl sm:text-4xl font-black text-white font-mono tabular-nums leading-none">
+                      {pl.speed}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
+            ))}
           </div>
 
           {/* Action Buttons */}
